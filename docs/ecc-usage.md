@@ -70,9 +70,6 @@ These ECC hooks run in the `strict` profile and matter most for this repo:
 | Date | Step | ECC part | Result | Commit |
 |---|---|---|---|---|
 | 1 Dec 2026 | Setup | `ecc` plugin | `/ecc:` commands listed in new local sessions of the Claude desktop app | none (no repo change) |
-| 1 Dec 2026 | 6. Verify | `verification-loop` skill | NOT READY: build PASS; 46/46 tests pass but coverage about 79% (target 80%); security FAIL (3 network findings, graders.py findings, 0 secrets); types, lint and diff not run (pyright, ruff, git missing) | none (report only) |
-| 1 Dec 2026 | 4. Tests first | `tdd-workflow` skill | Scripts refuse a non-local `--base-url` (ADR 0004). RED 69 failed, GREEN 151 passed, 13 of 13 mutations caught, coverage 77% to 98%. Found two open gaps: redirects and proxy settings | not yet (report `ecc-runs/2026-12-01-verification-2.md`) |
-| 1 Dec 2026 | 4. Tests first | `tdd-workflow` skill | Model code only on Linux, 2 GB memory limit (ADR 0005). RED 23 failed, GREEN 180 passed and 4 skipped on macOS; 184 passed on Linux; 17 of 17 mutations caught | not yet (report `ecc-runs/2026-12-01-verification-3.md`) |
 | TODO | | | | |
 
 ## Commit convention

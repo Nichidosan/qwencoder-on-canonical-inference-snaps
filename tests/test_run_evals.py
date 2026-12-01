@@ -6,7 +6,10 @@ import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+import pytest
+
 import reference_answers as ref
+from run_evals import main, summarise
 
 EVALS = pathlib.Path(__file__).resolve().parent.parent / "evals"
 HUMANEVAL = [json.loads(line) for line in (EVALS / "humaneval_subset.jsonl").read_text().splitlines()]
@@ -37,17 +40,34 @@ class FakeSnap(BaseHTTPRequestHandler):
         pass
 
 
-def test_end_to_end(tmp_path):
-    server = HTTPServer(("127.0.0.1", 0), FakeSnap)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+@pytest.fixture
+def base_url():
+    with HTTPServer(("127.0.0.1", 0), FakeSnap) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        yield f"http://127.0.0.1:{server.server_port}/v1"
+        server.shutdown()
+
+
+def test_end_to_end(base_url, tmp_path, monkeypatch, trusted_code):
+    monkeypatch.setattr(sys, "argv", ["run_evals.py", "--base-url", base_url, "--runs", "3", "--k", "2",
+                                      "--allow-exec", "--out-dir", str(tmp_path)])
+    main()
+    check_results(tmp_path)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="model code runs only on Linux")
+def test_end_to_end_as_a_command(base_url, tmp_path):
     script = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "run_evals.py"
     proc = subprocess.run(
-        [sys.executable, str(script), "--base-url", f"http://127.0.0.1:{server.server_port}/v1",
+        [sys.executable, str(script), "--base-url", base_url,
          "--runs", "3", "--k", "2", "--allow-exec", "--out-dir", str(tmp_path)],
         capture_output=True, text=True, timeout=120,
     )
-    server.shutdown()
     assert proc.returncode == 0, proc.stderr
+    check_results(tmp_path)
+
+
+def check_results(tmp_path):
     summary = json.loads(next(tmp_path.glob("*/summary.json")).read_text())
     rows = {r["id"]: r for r in summary["tasks"]}
     assert len(rows) == 26
@@ -55,3 +75,14 @@ def test_end_to_end(tmp_path):
     assert all(r["pass@1"] == 1.0 for i, r in rows.items() if i != "bic-format")
     assert rows["humaneval-0"]["suite"] == "humaneval_subset"
     assert summary["median_completion_tokens_per_second"] > 0
+
+
+@pytest.mark.parametrize("kind, status", [
+    ("human", "needs human grading"),
+    ("code", "not graded: run with --allow-exec"),
+])
+def test_summary_says_why_a_task_has_no_score(kind, status):
+    row = summarise({"id": "t", "grader": {"type": kind}}, [None, None], 2)
+    assert row["status"] == status
+    assert row["n"] == 2
+    assert "pass@1" not in row

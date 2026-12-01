@@ -161,7 +161,7 @@ cd ~/lab
 python3 -m pytest -q
 ```
 
-Expected: `46 passed`. Then:
+Expected in the VM: `184 passed` (on the Mac, 4 of them are skipped). Then:
 
 ```bash
 python3 scripts/smoke_test.py   --base-url http://localhost:8340/v1
@@ -169,7 +169,7 @@ python3 scripts/measure_snap.py --base-url http://localhost:8340/v1 --requests 5
 python3 scripts/run_evals.py    --base-url http://localhost:8340/v1 --runs 5 --k 3 --allow-exec
 ```
 
-Use the endpoint that `qwen3-coder status` prints if it differs. Each script writes a folder under `results/`, which shows up on the Mac too through the mount. `--allow-exec` runs the model's code in a subprocess with a 10-second limit, inside the VM.
+Use the endpoint that `qwen3-coder status` prints if it differs. Each script writes a folder under `results/`, which shows up on the Mac too through the mount. `--allow-exec` runs the model's code in a subprocess with a 10-second limit and a 2 GB memory limit, inside the VM; on the Mac it is refused.
 
 ## 9. Optional: another quantisation
 

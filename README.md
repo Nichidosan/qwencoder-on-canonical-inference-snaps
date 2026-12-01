@@ -58,7 +58,9 @@ Each task names its source. Expected answers come from the published examples or
 | Currency minor units | ISO 4217, SIX list one published 2026-09-17 | EUR, USD, JPY, ISK, BHD, KWD, TND, CLF, TRY; too many decimals must raise `ValueError` |
 | COBOL interest to Python `Decimal` | Illustrative, written for this lab | COBOL `ROUNDED` rounds half away from zero; a half-even port fails the 182.5 × 1% × 1 day case (0.01) |
 
-All six are graded by code: the model's function runs in a separate Python process (isolated mode, temporary folder, 10-second timeout), only when `--allow-exec` is given.
+All six are graded by code: the model's function runs in a separate Python process (isolated mode, temporary folder, 10-second timeout, 2 GB memory limit), only when `--allow-exec` is given.
+
+**Model code is meant to run inside the Ubuntu VM.** On any system other than Linux, `--allow-exec` is refused before a request is sent. `--memory-mb` changes the memory limit. This is not a full sandbox: the code has the file and network rights of the user who runs it, so use a VM without sensitive data. See [ADR 0002](docs/adr/0002-localhost-only-and-sandboxed-grading.md) and [ADR 0005](docs/adr/0005-exec-linux-and-memory-limit.md).
 
 ### HumanEval subset: [`evals/humaneval_subset.jsonl`](evals/humaneval_subset.jsonl)
 
@@ -70,7 +72,7 @@ Problems HumanEval/0 to HumanEval/19 from [openai/human-eval](https://github.com
 python3 -m pytest -q
 ```
 
-46 tests. They check that a known-correct answer passes every standards task and that the canonical solution passes every HumanEval problem; that wrong, half-even, crashing and looping answers fail; the pass@k and pass^k maths; the `/proc` and disk readings in `measure_snap.py`; and a full run against a fake local server.
+184 tests, of which 4 run only on Linux. They check that all three scripts refuse a `--base-url` that is not on this machine; that model code is refused outside Linux and runs under a memory limit; that a known-correct answer passes every standards task and that the canonical solution passes every HumanEval problem; that wrong, half-even, crashing and looping answers fail; the pass@k and pass^k maths; the `/proc` and disk readings in `measure_snap.py`; and a full run against a fake local server.
 
 ## Results
 

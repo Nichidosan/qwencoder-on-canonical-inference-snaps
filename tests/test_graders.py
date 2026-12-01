@@ -6,6 +6,8 @@ import pytest
 import reference_answers as ref
 from graders import extract_code, grade, grade_code, pass_at_k, pass_pow_k
 
+pytestmark = pytest.mark.usefixtures("trusted_code")
+
 EVALS = pathlib.Path(__file__).resolve().parent.parent / "evals"
 
 

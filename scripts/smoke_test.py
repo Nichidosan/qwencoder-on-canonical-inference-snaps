@@ -7,10 +7,38 @@ Usage:
 Find the URL with `qwen3-coder status`. Standard library only.
 """
 import argparse
+import ipaddress
 import json
 import sys
 import time
 import urllib.request
+from urllib.parse import urlsplit
+
+LOOPBACK = (ipaddress.ip_network("127.0.0.0/8"), ipaddress.ip_network("::1/128"))
+
+
+def _is_local_url(value):
+    # urlsplit drops some control characters, and urllib.request unquotes the host,
+    # so refuse both rather than check a different host from the one that gets called.
+    if any(ch.isspace() or not ch.isprintable() for ch in value):
+        return False
+    try:
+        parts = urlsplit(value)
+        _ = parts.port  # raises ValueError unless it is a valid port
+        host = parts.hostname or ""
+        if parts.scheme not in ("http", "https") or "@" in parts.netloc or "%" in parts.netloc:
+            return False
+        return host == "localhost" or any(ipaddress.ip_address(host) in net for net in LOOPBACK)
+    except ValueError:
+        return False
+
+
+def local_url(value):
+    """argparse type for --base-url: accept only an http(s) URL on this machine (ADR 0004)."""
+    if not _is_local_url(value):
+        raise argparse.ArgumentTypeError(
+            f"{value!r} is not a local URL; use http(s) with localhost, 127.0.0.0/8 or [::1]")
+    return value
 
 
 def call(url, payload=None, timeout=300):
@@ -22,7 +50,7 @@ def call(url, payload=None, timeout=300):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--base-url", required=True, help="API base URL from `qwen3-coder status`, e.g. http://localhost:8340/v1")
+    p.add_argument("--base-url", required=True, type=local_url, help="API base URL from `qwen3-coder status`, e.g. http://localhost:8340/v1")
     p.add_argument("--prompt", default="Write a Java method that checks an IBAN with the mod-97 rule.")
     args = p.parse_args()
     base = args.base_url.rstrip("/")

@@ -7,7 +7,8 @@ Usage:
 By default both packs run: evals/standards_tasks.jsonl and evals/humaneval_subset.jsonl.
 Pass --tasks one or more times to choose files. Each task runs --runs times. Every answer is saved to results/<timestamp>/answers.jsonl,
 and a summary with pass@1, pass@k and pass^k per task goes to summary.json and stdout.
-Code graders execute model output, so they run only with --allow-exec.
+Code graders execute model output, so they run only with --allow-exec, and only on Linux
+(the Ubuntu VM). --memory-mb limits the process that runs the code (default 2048).
 Standard library only.
 """
 import argparse
@@ -17,8 +18,8 @@ import pathlib
 import statistics
 import time
 
-from graders import grade, pass_at_k, pass_pow_k
-from smoke_test import call
+from graders import MEMORY_LIMIT_BYTES, ExecRefused, grade, pass_at_k, pass_pow_k, require_linux
+from smoke_test import call, local_url
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -54,16 +55,30 @@ def summarise(task, graded, k):
     }
 
 
+def positive_int(value):
+    number = int(value)
+    if number <= 0:
+        raise ValueError
+    return number
+
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--base-url", required=True)
+    p.add_argument("--base-url", required=True, type=local_url, help="local API base URL, e.g. http://localhost:8340/v1")
     p.add_argument("--tasks", action="append", help="task file (JSONL); repeat for several. Default: both packs")
     p.add_argument("--runs", type=int, default=3, help="samples per task (n)")
     p.add_argument("--k", type=int, default=3, help="k for pass@k and pass^k")
     p.add_argument("--temperature", type=float, default=0.2)
-    p.add_argument("--allow-exec", action="store_true", help="run code graders (executes model output)")
+    p.add_argument("--allow-exec", action="store_true", help="run code graders (executes model output); Linux only")
+    p.add_argument("--memory-mb", type=positive_int, default=MEMORY_LIMIT_BYTES // 1024 ** 2,
+                   help="memory limit for the process that runs model code, in MiB (default: %(default)s)")
     p.add_argument("--out-dir", default=str(ROOT / "results"))
     args = p.parse_args()
+    if args.allow_exec:
+        try:
+            require_linux()
+        except ExecRefused as exc:
+            p.error(f"--allow-exec: {exc}")
 
     base = args.base_url.rstrip("/")
     model = call(f"{base}/models")["data"][0]["id"]
@@ -82,7 +97,8 @@ def main():
             graded = []
             for run in range(args.runs):
                 answer, secs, usage = ask(base, model, task["prompt"], args.temperature)
-                result = grade(answer, task["grader"], allow_exec=args.allow_exec)
+                result = grade(answer, task["grader"], allow_exec=args.allow_exec,
+                               memory_bytes=args.memory_mb * 1024 ** 2)
                 graded.append(result["passed"])
                 latencies.append(secs)
                 tokens = usage.get("completion_tokens")
@@ -100,6 +116,7 @@ def main():
     report = {
         "model": model, "base_url": base, "runs": args.runs, "k": args.k,
         "temperature": args.temperature, "allow_exec": args.allow_exec,
+        "memory_mb": args.memory_mb,
         "task_files": [pathlib.Path(n).name for n in files],
         "median_seconds": round(statistics.median(latencies), 2) if latencies else None,
         "median_completion_tokens_per_second": round(statistics.median(speeds), 1) if speeds else None,

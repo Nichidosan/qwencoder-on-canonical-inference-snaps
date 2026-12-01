@@ -20,7 +20,7 @@ import statistics
 import subprocess
 import time
 
-from smoke_test import call
+from smoke_test import call, local_url
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PROMPT = "Write a Python function that returns the n-th Fibonacci number iteratively. Return only code."
@@ -99,7 +99,7 @@ def generation_speed(base, requests, max_tokens):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--base-url", help="API base URL from `qwen3-coder status`; omit to skip the speed test")
+    p.add_argument("--base-url", type=local_url, help="API base URL from `qwen3-coder status`; omit to skip the speed test")
     p.add_argument("--requests", type=int, default=5)
     p.add_argument("--max-tokens", type=int, default=256)
     p.add_argument("--process", default="llama", help="text that appears in the server's command line")

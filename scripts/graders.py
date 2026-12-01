@@ -7,8 +7,9 @@ Grader types, following the eval-driven approach of ECC's eval-harness skill:
   rule       checks that an answer covers required points (regular expressions)
   human      saves the answer and a rubric for a person to score
 
-Code graders execute model output. They run only with --allow-exec, in a subprocess
-with isolated mode (-I), a temporary working directory and a timeout.
+Code graders execute model output. They run only with --allow-exec, only on Linux (the
+Ubuntu VM), in a subprocess with isolated mode (-I), a temporary working directory,
+a timeout and a memory limit (ADR 0005).
 Standard library only.
 """
 import json
@@ -19,6 +20,21 @@ import sys
 import tempfile
 
 CODE_BLOCK = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
+
+HOST_PLATFORM = sys.platform
+MEMORY_LIMIT_BYTES = 2 * 1024 ** 3
+
+
+class ExecRefused(RuntimeError):
+    """Model code may not run on this operating system."""
+
+
+# Runs first inside the child process. Soft and hard limits are equal, so model code cannot raise them.
+_LIMITER = r'''
+import resource, sys
+_limit = int(sys.argv[2])
+resource.setrlimit(resource.RLIMIT_AS, (_limit, _limit))
+'''
 
 # Runs inside the child process: loads the candidate code, then evaluates the check.
 _HARNESS = r'''
@@ -61,7 +77,17 @@ def extract_code(answer):
     return match.group(1) if match else None
 
 
-def grade_code(answer, grader, timeout=10):
+def require_linux():
+    """Raise ExecRefused unless this is Linux, the only place model code may run."""
+    if HOST_PLATFORM != "linux":
+        raise ExecRefused(f"model code runs only on Linux, in the Ubuntu VM; this is {HOST_PLATFORM}")
+
+
+def grade_code(answer, grader, timeout=10, memory_bytes=None):
+    require_linux()
+    limit = MEMORY_LIMIT_BYTES if memory_bytes is None else memory_bytes
+    if limit <= 0:
+        raise ValueError("memory_bytes must be positive")
     code = extract_code(answer)
     if code is None:
         return {"passed": False, "detail": "no code block"}
@@ -70,7 +96,7 @@ def grade_code(answer, grader, timeout=10):
             f.write(code)
         try:
             proc = subprocess.run(
-                [sys.executable, "-I", "-c", _HARNESS, json.dumps(grader)],
+                [sys.executable, "-I", "-c", _LIMITER + _HARNESS, json.dumps(grader), str(limit)],
                 cwd=tmp, capture_output=True, text=True, timeout=timeout,
             )
         except subprocess.TimeoutExpired:
@@ -88,15 +114,17 @@ def grade_rule(answer, grader):
     return {"passed": not missing and any_ok, "detail": {"missing": missing, "any_matched": any_ok}}
 
 
-def grade(answer, grader, allow_exec=False):
-    """Grade one answer. Returns passed True/False, or None when a person must grade it."""
+def grade(answer, grader, allow_exec=False, memory_bytes=None):
+    """Grade one answer. Returns passed True/False, or None when a person must grade it.
+
+    memory_bytes limits the process that runs model code (default MEMORY_LIMIT_BYTES)."""
     kind = grader["type"]
     if kind == "rule":
         return grade_rule(answer, grader)
     if kind in ("code", "humaneval"):
         if not allow_exec:
             return {"passed": None, "detail": "skipped: run with --allow-exec"}
-        return grade_code(answer, grader)
+        return grade_code(answer, grader, memory_bytes=memory_bytes)
     return {"passed": None, "detail": {"rubric": grader.get("rubric", "")}}
 
 
