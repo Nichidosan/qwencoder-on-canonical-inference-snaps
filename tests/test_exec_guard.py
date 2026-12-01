@@ -1,4 +1,4 @@
-"""Model code runs only on Linux, and under a memory limit (ADR 0005).
+"""Model code runs only on Linux, and under a memory limit (ADR 0001).
 
 The tests marked `linux` run real code under the real limit, so they are skipped elsewhere.
 The others replace the subprocess or the network call, and run on any OS.

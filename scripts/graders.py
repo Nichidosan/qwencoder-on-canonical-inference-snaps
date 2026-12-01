@@ -9,7 +9,7 @@ Grader types, following the eval-driven approach of ECC's eval-harness skill:
 
 Code graders execute model output. They run only with --allow-exec, only on Linux (the
 Ubuntu VM), in a subprocess with isolated mode (-I), a temporary working directory,
-a timeout and a memory limit (ADR 0005).
+a timeout and a memory limit (ADR 0001).
 Standard library only.
 """
 import json

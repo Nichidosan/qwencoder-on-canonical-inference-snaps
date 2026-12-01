@@ -1,9 +1,10 @@
 # Architecture decision records
 
+The main design decisions in this repo, decided by the maintainer (Hasan Guner) and drafted with Claude Code. Smaller rules, such as standard-library-only scripts, are in [`CLAUDE.md`](../../CLAUDE.md).
+
 | ADR | Decision |
 |---|---|
-| [0001](0001-stdlib-only-scripts.md) | Standard library only for scripts |
-| [0002](0002-localhost-only-and-sandboxed-grading.md) | Localhost only, and sandboxed code grading |
-| [0003](0003-sourced-tasks.md) | Every task names its source |
-| [0004](0004-local-base-url.md) | Scripts refuse a base URL that is not local |
-| [0005](0005-exec-linux-and-memory-limit.md) | Model code runs only on Linux, under a memory limit |
+| [0001](0001-local-only-and-isolated-model-code.md) | Prompts stay on the machine, and model code runs isolated |
+| [0002](0002-sourced-tasks.md) | Every task names its source |
+
+The ECC reports in `ecc-runs/` name ADR 0004 and 0005. Those records are now rules 2 and 3 of ADR 0001.

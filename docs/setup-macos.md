@@ -2,14 +2,14 @@
 
 Inference snaps run on Linux, so on a Mac the snap runs in an Ubuntu virtual machine. Claude Code with ECC runs on the Mac itself and works on the same repo folder.
 
-Target machine (not run yet): MacBook Pro 16-inch (Nov 2023), Apple M3 Pro, 36 GB memory, macOS 26. Do the parts in order: A works without the VM, C needs the local model from B. Each step ends with what you should see. Write the actual output in the record table at the end.
+Written for an Apple silicon Mac with 36 GB of memory and macOS 14 or later; scale the VM sizes for other machines. The steps have not been run end to end yet: the record table at the end collects the real output. Do the parts in order: A works without the VM, C needs the local model from B. Each step ends with what you should see.
 
 ```
 macOS (36 GB)
 │   Part A: Claude Code + ECC, now
 │   Part B: VM and snap
 │   Part C: Qwen Code + ECC on the local model, after B
-├── Claude Code + ECC          works on ~/dev/qwencoder-inference-snap-lab
+├── Claude Code + ECC          works on ~/dev/qwencoder-on-canonical-inference-snaps
 └── Multipass VM "qwen" (Ubuntu 26.04 LTS, arm64, 26 GB)
     ├── qwen3-coder snap        cpu engine, API on 127.0.0.1:8340
     └── lab scripts             read the repo through a mount
@@ -17,16 +17,15 @@ macOS (36 GB)
 
 # Part A · Claude Code with ECC (now)
 
-## 1. Copy the repo out of iCloud
+## 1. Get the repo
 
-Copy the repo out of iCloud first. iCloud files can be cloud-only, and the VM in part B cannot mount `~/Library` folders reliably.
+Clone it into a local folder. Keep it out of iCloud Drive: iCloud files can be cloud-only, and the VM in part B mounts a local folder.
 
 On the Mac:
 
 ```bash
 mkdir -p ~/dev
-cp -R "$HOME/Library/Mobile Documents/com~apple~CloudDocs/Documents/GitHub Profile Development/qwencoder-inference-snap-lab" ~/dev/
-cd ~/dev/qwencoder-inference-snap-lab && git init -b main && git add . && git commit -m "chore: initial import"
+git clone https://github.com/Nichidosan/qwencoder-on-canonical-inference-snaps.git ~/dev/qwencoder-on-canonical-inference-snaps
 ```
 
 ## 2. Install ECC
@@ -42,7 +41,7 @@ git --version
 Install the plugin from inside the repo:
 
 ```bash
-cd ~/dev/qwencoder-inference-snap-lab
+cd ~/dev/qwencoder-on-canonical-inference-snaps
 claude
 ```
 
@@ -57,15 +56,19 @@ Pick **project** scope if asked, so ECC applies to this repo only.
 
 Without Terminal: in the Claude desktop app, **Settings → Plugins → Add marketplace**, enter `affaan-m/ECC`, then install `ecc` with **Add to this computer**. It then loads in every local session (Code tab or Cowork on this Mac), not in cloud sessions. Check by typing `/` in a new local session: ECC's commands start with `ecc:`. Do not also run ECC's `install.sh`: the README says the plugin and a full manual install should not be stacked.
 
-Rules are a separate step, because plugins cannot ship rules. Copy only `common` and `python` into this repo:
+Rules are a separate step: the plugin does not install them. ECC's README says to start with `rules/common` plus one language pack, and to copy whole folders. Copy `common` and `python` into this repo:
 
 ```bash
 git clone https://github.com/affaan-m/ECC.git ~/dev/ECC
+cd ~/dev/qwencoder-on-canonical-inference-snaps
 mkdir -p .claude/rules/ecc
 cp -R ~/dev/ECC/rules/common ~/dev/ECC/rules/python .claude/rules/ecc/
+cat ~/dev/ECC/VERSION
 ```
 
-In Claude Code, `/plugin` lists `ecc@ecc`, and `/memory` shows the rule files. Then set the hook profile to `strict` as ECC's `hooks/README.md` describes, and record the ECC version from its `VERSION` file.
+In Claude Code, `/plugin` lists `ecc@ecc`, and `/context all` lists the rule files under Memory files. Record the version that `VERSION` prints.
+
+Optional: ECC's hooks run in the `standard` profile by default. For `strict`, set `ECC_HOOK_PROFILE=strict` in the `env` block of `.claude/settings.json`, then start a new session.
 
 First ECC session (no VM needed): ask Claude Code to run the `verification-loop` skill on the repo, and add the result to the evidence log in `docs/ecc-usage.md`.
 
@@ -78,7 +81,7 @@ First ECC session (no VM needed): ask Claude Code to run the `verification-loop`
 | Model in the snap (Q4_K_M, the only quantisation it ships) | 18 GB on disk | snap `model.yaml` |
 | Memory given to the VM | 26 GB, leaving about 10 GB for macOS | this guide |
 | Disk given to the VM | 80 GB (snap, one sideloaded model, results) | this guide |
-| Free disk on this Mac | 189 GB | About This Mac, 1 Dec 2026 |
+| Free disk on the Mac | at least 100 GB | VM disk plus room for macOS |
 
 The VM sees no Apple GPU, so the snap uses its `cpu` engine on arm64. The 8-bit model (Q8_0, 32.5 GB) does not fit: it needs more memory than a VM on a 36 GB Mac can be given. Section 9 covers the quantisations that do fit.
 
@@ -103,7 +106,7 @@ multipass launch 26.04 --name qwen --cpus 8 --memory 26G --disk 80G
 multipass info qwen
 ```
 
-`multipass find` should list 26.04. If it does not, use `24.04` in the launch line; everything else stays the same. You should see `State: Running`, `Release: Ubuntu 26.04 LTS`, 26 GB memory and about 80 GB disk. The M3 Pro has 11 or 12 CPU cores; 8 leaves some for macOS.
+`multipass find` should list 26.04. If it does not, use `24.04` in the launch line; everything else stays the same. You should see `State: Running`, `Release: Ubuntu 26.04 LTS`, 26 GB memory and about 80 GB disk. Leave a few CPU cores for macOS: on a 12-core Mac, 8 for the VM is a good start.
 
 ```bash
 multipass shell qwen
@@ -140,13 +143,13 @@ sudo snap restart qwen3-coder
 qwen3-coder status          # shows the web UI port
 ```
 
-Then on the Mac, `multipass info qwen` gives the VM's IPv4 address: open `http://<that address>:8341`. That address is on the private network between the Mac and the VM. Put the setting back with `sudo qwen3-coder unset webui.http.host`.
+Then on the Mac, `multipass info qwen` gives the VM's IPv4 address: open `http://<that address>:8341`. That address is on the private network between the Mac and the VM. Put the setting back with `sudo qwen3-coder unset webui.http.host` and `sudo snap restart qwen3-coder`.
 
 ## 7. Mount the repo in the VM
 On the Mac:
 
 ```bash
-multipass mount ~/dev/qwencoder-inference-snap-lab qwen:/home/ubuntu/lab
+multipass mount ~/dev/qwencoder-on-canonical-inference-snaps qwen:/home/ubuntu/lab
 ```
 
 In the VM, `ls ~/lab` shows the repo.
@@ -194,41 +197,48 @@ sudo qwen3-coder set env.model-file=$HOME/models/Qwen3-Coder-30B-A3B-Instruct-UD
 curl -s http://127.0.0.1:8340/v1/models
 ```
 
-The model list shows the new name. Run section 8 again, then switch back with `sudo qwen3-coder unset env.model-file` and `sudo qwen3-coder unset env.model-name`.
+The `set` command asks for confirmation and restarts the snap. The model list then shows the new name. Run section 8 again, then switch back with `sudo qwen3-coder unset env.model-file` and `sudo qwen3-coder unset env.model-name`.
 
 # Part C · Qwen Code with ECC on the local model (after part B)
 
 ## 10. Qwen Code and ECC
 Do this only after part B works: `qwen3-coder chat` answers and the evals ran.
 
-Inside the VM, install Qwen Code (it needs Node.js 20 or newer) and point it at the snap's OpenAI-compatible endpoint:
+Inside the VM, install Node.js, Qwen Code and ECC's Qwen files, then point Qwen Code at the snap's OpenAI-compatible endpoint. Qwen Code needs Node.js 22 or newer; the `node` snap installs Node.js 24.
 
 ```bash
 sudo snap install node --classic
-sudo npm install -g @qwen-code/qwen-code
+npm config set prefix ~/.npm-global
+echo 'export PATH=$HOME/.npm-global/bin:$PATH' >> ~/.bashrc && source ~/.bashrc
+npm install -g @qwen-code/qwen-code@latest
+qwen --version
+
+git clone https://github.com/affaan-m/ECC.git ~/ECC
+cd ~/ECC && ./install.sh --profile minimal --target qwen     # installs into ~/.qwen
+
 export OPENAI_BASE_URL=http://localhost:8340/v1
 export OPENAI_API_KEY=local
 export OPENAI_MODEL=$(curl -s http://localhost:8340/v1/models | python3 -c "import json,sys; print(json.load(sys.stdin)['data'][0]['id'])")
-qwen extensions install https://github.com/affaan-m/ECC:ecc
 cd ~/lab && qwen
 ```
 
-Check the variable names against the Qwen Code README at this step. ECC's own guide marks its Qwen adapter as experimental, so record any rule warnings. Then run the same task through both harnesses, as in section 6 of `docs/ecc-usage.md`.
+The npm prefix keeps global packages in your home folder, so no `sudo` is needed. The three variables come from Qwen Code's authentication guide; the local snap ignores the key, but the variable must be set. Checked on 1 Dec 2026 against a local test server on port 8340 (Qwen Code 0.29.1, ECC 2.2.3): Qwen Code used only these three variables, and ECC's Qwen install added about 10,800 tokens of always-loaded context, which Qwen Code flags with a warning. ECC lists its Qwen support as experimental. Then run the same task through both harnesses, as in the "Two harnesses" idea in `IDEAS.md`.
 
-## If the Mac slows down
-The VM is the only heavy part, and it is easy to shrink or switch off. In order of effort:
+## 11. Free memory, shrink or remove
 
-1. **Watch first.** Activity Monitor, Memory tab: memory pressure green or yellow is fine; red means the VM is too big.
-2. **Let the model sleep.** The snap's `cpu` engine sets `sleep-idle-seconds: 600`, so the model should leave memory after 10 idle minutes. Check with `multipass info qwen`.
-3. **Stop it when not in use.** `sudo snap stop --disable qwen3-coder` in the VM stops the model and keeps it from starting at boot (`sudo snap start --enable qwen3-coder` to undo). `multipass stop qwen` on the Mac frees all of the VM's memory at once.
-4. **Shrink the VM.** `multipass stop qwen`, then `multipass set local.qwen.memory=22G` and `multipass set local.qwen.cpus=6`, then `multipass start qwen`. 22 GB still holds the Q4_K_M model.
-5. **Smaller model file.** Sideload IQ4_XS (16.4 GB) as in section 9, and use fewer samples: `--runs 1 --k 1`.
-6. **Remove everything.** `multipass delete --purge qwen` removes the VM and the 18 GB model. Uninstalling Multipass removes the rest. Nothing else on the Mac changes.
-7. **Another machine.** Run part B on any Ubuntu 24.04 or 26.04 machine or cloud VM with 32 GB of memory. The steps from section 5 on are the same.
+The VM holds its memory while it runs. Each step below uses commands from the snap and Multipass documentation.
 
-If Claude Code feels slow after ECC, use `/plugin` to disable `ecc@ecc`, or switch the hook profile from `strict` to `standard`. `/plugin uninstall ecc@ecc` and deleting `.claude/rules/ecc` remove it.
+| Goal | Where | Command |
+|---|---|---|
+| Stop the model, keep it installed | VM | `sudo snap stop --disable qwen3-coder` (back on with `sudo snap start --enable qwen3-coder`) |
+| Free all of the VM's memory | Mac | `multipass stop qwen` (back on with `multipass start qwen`) |
+| Give the VM less memory or fewer CPUs | Mac | `multipass stop qwen`, then `multipass set local.qwen.memory=22G` and `multipass set local.qwen.cpus=6`, then `multipass start qwen`. 22 GB still holds the Q4_K_M model |
+| Use a smaller model file | VM | Sideload IQ4_XS (16.4 GB) as in section 9 |
+| Remove the VM and the model | Mac | `multipass delete --purge qwen` |
 
-## Switching to another model
+Uninstalling Multipass removes the rest. To run part B somewhere else, any Ubuntu 24.04 or 26.04 machine with 32 GB of memory works from section 6 on.
+
+## 12. Switching to another model
 
 Keep the same VM. Each inference snap is a separate snap with its own port, so a second model installs next to the first (for example Qwen 3.6: `qwen3-6`, ports 8342 and 8343). Memory, not disk, is the limit, so run one model at a time:
 
@@ -247,13 +257,6 @@ To go back: `sudo snap stop --disable qwen3-6` and `sudo snap start --enable qwe
 
 Disk: two models need about 40 GB of the VM's 80 GB. To free it, `sudo snap remove --purge qwen3-coder` removes a model for good. A new VM is only needed to compare Ubuntu releases or VM settings.
 
-## 11. Stop or remove the VM
-
-```bash
-multipass stop qwen               # frees the memory, keeps everything
-multipass delete --purge qwen     # removes the VM and the model
-```
-
 ## Record
 
 | Step | Value |
@@ -267,6 +270,6 @@ multipass delete --purge qwen     # removes the VM and the model
 | `measure_snap.py`: disk, memory, tokens per second | |
 | `run_evals.py`: pass@1 per pack | |
 | ECC version, plugin scope, hook profile | |
-| Qwen Code: connects to the snap? rule warnings? | |
-| Memory pressure during an eval run | |
+| Qwen Code: connects to the snap? warnings? | |
+| Memory pressure during an eval run (Activity Monitor) | |
 

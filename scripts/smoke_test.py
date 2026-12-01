@@ -34,7 +34,7 @@ def _is_local_url(value):
 
 
 def local_url(value):
-    """argparse type for --base-url: accept only an http(s) URL on this machine (ADR 0004)."""
+    """argparse type for --base-url: accept only an http(s) URL on this machine (ADR 0001)."""
     if not _is_local_url(value):
         raise argparse.ArgumentTypeError(
             f"{value!r} is not a local URL; use http(s) with localhost, 127.0.0.0/8 or [::1]")

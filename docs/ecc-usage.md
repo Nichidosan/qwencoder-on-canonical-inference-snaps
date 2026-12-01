@@ -1,77 +1,55 @@
 # How this repo uses ECC
 
-This repo is built with Claude Code and [ECC](https://github.com/affaan-m/ECC) (Everything Claude Code), an MIT-licensed harness of agents, skills, commands, hooks and rules. This page lists which ECC parts are used, why, and the commits that came out of them.
-
-> **Status: plan.** Sections marked `TODO` are filled in from real sessions only. Nothing on this page is claimed as done until it links to a commit.
+This repo is built with Claude Code and [ECC](https://github.com/affaan-m/ECC) (Everything Claude Code), an MIT-licensed set of agents, skills, commands, hooks and rules. This page lists the ECC parts used so far, what came out of them, and what is not used yet. Everything listed as used links to a report or a commit.
 
 ## 1. Setup
 
 | Item | Value | Source |
 |---|---|---|
-| ECC version | 2.2.3 (README at install time; confirm in the plugin page) | `VERSION` file in the ECC repo |
+| ECC version | 2.2.3 | `VERSION` file in the ECC repo |
 | Install | `ecc` plugin from the `affaan-m/ECC` marketplace, added in the Claude desktop app (Settings → Plugins → Add marketplace, then Add to this computer). Applies to every local session on the Mac, not only this repo | Done 1 Dec 2026 |
-| Hook profile | `strict` (ECC hooks are tagged `minimal`, `standard` or `strict`) | `hooks/hooks.json`, `hooks/README.md` |
-| Project rules | [`CLAUDE.md`](../CLAUDE.md), plus ECC `rules/common` and `rules/python` | ECC `rules/` |
-| Config committed | `.claude/` | TODO |
+| Hook profile | `standard`, ECC's default. `strict` is set with `ECC_HOOK_PROFILE=strict` and is not used yet | ECC `hooks/README.md` |
+| Project rules | [`CLAUDE.md`](../CLAUDE.md). ECC `rules/common` and `rules/python` are not copied in yet | ECC README |
 
 ## 2. Workflow: one change, end to end
 
-Each change goes through the same six steps. The ECC part for each step is in brackets.
+Each change is meant to go through these six steps. The last column says which steps have been used on this repo so far.
 
-| Step | ECC part | What it produces here |
-|---|---|---|
-| 1. Look before building | `search-first` skill | Check for an existing client or eval tool before writing one |
-| 2. Impact and decision | `change-impact` skill, `architecture-decision-records` skill | Impact note before the change; ADRs in [`docs/adr/`](adr/) (0001 and 0002 written so far) |
-| 3. Evals before code | `eval-harness` skill | The standards pack (6 tasks) and the HumanEval subset (20 problems) in `evals/`, graded by code, tracked as pass@k and pass^k |
-| 4. Tests first | `tdd-workflow` / `python-testing` skills, `tdd-guide` agent | Failing pytest tests, then the smallest change to pass them |
-| 5. Review | `python-reviewer` and `security-reviewer` agents | Review notes; the security check confirms that no code calls anything but localhost |
-| 6. Verify and checkpoint | `verification-loop` skill, `/checkpoint` command | Build, lint, tests with coverage, security grep and a diff review, with a PASS/FAIL report |
+| Step | ECC part | What it produces here | Used so far |
+|---|---|---|---|
+| 1. Look before building | `search-first` skill | Check for an existing client or eval tool before writing one | Not yet |
+| 2. Decision record | `architecture-decision-records` skill | ADRs in [`docs/adr/`](adr/) | Rules 2 and 3 of ADR 0001 came out of the step 4 sessions |
+| 3. Evals before code | `eval-harness` skill | The standards pack (6 tasks) and the HumanEval subset (20 problems) in `evals/`, graded by code, tracked as pass@k and pass^k | The packs were written before ECC was installed |
+| 4. Tests first | `tdd-workflow` skill | Failing pytest tests, then the smallest change to pass them, then deliberate breaks to check the tests | Yes, twice (section 4) |
+| 5. Review | `python-reviewer` and `security-reviewer` agents | Review notes | Not yet |
+| 6. Verify | `verification-loop` skill | Build, types, lint, tests with coverage, security and diff, with a PASS/FAIL report | Yes, three times (section 4) |
 
-If a Java service is added later, steps 4 and 6 switch to the `quarkus-tdd` and `quarkus-verification` skills.
+## 3. Hooks
 
-## 3. Guardrails (hooks)
+The plugin's hooks run in every local session. These four run in the `standard` profile and matter most for this repo: `pre:config-protection` (guards config files), `pre:governance-capture` (records what the agent did), `stop:format-typecheck` (format and type checks at the end of a turn) and `stop:cost-tracker` (cost per session). No project-specific hook is written yet.
 
-These ECC hooks run in the `strict` profile and matter most for this repo:
+## 4. Evidence log
 
-| Hook | When it runs | Why it matters here |
-|---|---|---|
-| `pre:config-protection` | Before edits | Protects config files from unplanned changes |
-| `pre:governance-capture` | Before shell commands and edits | Keeps a record of what the agent did |
-| `stop:format-typecheck` | End of each turn | Format and type checks before work is called done |
-| `stop:cost-tracker` | End of each turn | Cost per session, for the local vs cloud comparison |
-| `stop:evaluate-session` | End of each turn | Feeds the learning loop in section 5 |
-
-**Planned project rule:** a `/hookify` rule that blocks any new network call to a host other than `localhost` in `scripts/`. TODO: rule file and commit.
-
-## 4. Security of the agent setup
-
-- `/security-scan` (AgentShield) on `.claude/`, `CLAUDE.md`, hooks and MCP config before each release. TODO: first report.
-- `/harness-audit` for a repo readiness scorecard. TODO: first score, and the score after fixes.
-
-## 5. Learning loop
-
-- `continuous-learning-v2` keeps project-scoped "instincts" from each session.
-- `/learn-eval` saves a pattern only after a quality check.
-- `/skill-create` turns this repo's git history into a skill. The target is an **`inference-snap-ops`** skill: install, `status`, `use-engine`, port and engine checks. That skill is what a future ECC fork would add.
-
-## 6. Same rulebook, two harnesses
-
-| Harness | Model | How ECC is loaded |
-|---|---|---|
-| Claude Code | Cloud Claude model | `ecc@ecc` plugin |
-| Qwen Code CLI | Qwen3 Coder from the local snap (default port 8340) | `qwen extensions install https://github.com/affaan-m/ECC:ecc` |
-
-**Test:** run the same eval pack through both and compare pass@k, time and cost.
-
-**Known limits** (from ECC's own Qwen guide): the Qwen adapter is experimental, the extension reports rule warnings, and hook compatibility is not established. Results will state this. TODO: confirm that Qwen Code connects to the snap's OpenAI-compatible endpoint.
-
-## 7. Evidence log
+"Committed" means a local commit in this repo. Nothing is pushed until the repo is published.
 
 | Date | Step | ECC part | Result | Commit |
 |---|---|---|---|---|
-| 1 Dec 2026 | Setup | `ecc` plugin | `/ecc:` commands listed in new local sessions of the Claude desktop app | none (no repo change) |
-| TODO | | | | |
+| 1 Dec 2026 | Setup | `ecc` plugin | `/ecc:` commands listed in new local sessions of the Claude desktop app | None: no repo change |
+| 1 Dec 2026 | 6. Verify | `verification-loop` skill | NOT READY: 46/46 tests pass, coverage about 79% (target 80%), security FAIL (network calls and grader findings, 0 secrets); types, lint and diff not run because the tools were missing | None: report only, before the fixes below |
+| 1 Dec 2026 | 4. Tests first, then 6. Verify | `tdd-workflow`, `verification-loop` | Scripts refuse a non-local `--base-url` ([ADR 0001](adr/0001-local-only-and-isolated-model-code.md)). RED 69 failed, GREEN 151 passed, 13 of 13 deliberate breaks caught, coverage 77% to 98%. Verify: tests PASS, security still FAIL on open items. Report: [`ecc-runs/2026-12-01-verification-2.md`](../ecc-runs/2026-12-01-verification-2.md) | `ac17976`, together with the next row |
+| 1 Dec 2026 | 4. Tests first, then 6. Verify | `tdd-workflow`, `verification-loop` | Model code only on Linux, under a 2 GB memory limit ([ADR 0001](adr/0001-local-only-and-isolated-model-code.md)). RED 23 failed, GREEN 180 passed and 4 skipped on macOS, 184 passed on Linux, 17 of 17 deliberate breaks caught. Verify: tests PASS, security still FAIL on open items. Report: [`ecc-runs/2026-12-01-verification-3.md`](../ecc-runs/2026-12-01-verification-3.md) | `ac17976` |
+
+Both changes were committed with the verify result still NOT READY, because the remaining security items were open before these changes and are tracked rather than hidden. They are:
+
+1. HTTP redirects and proxy settings: `urllib` follows redirects and uses proxy settings from the environment, so a local `--base-url` can still lead off the machine ([ADR 0001](adr/0001-local-only-and-isolated-model-code.md)).
+2. Grader review findings: output that crashes the run, forged passes, loose equality, code block extraction, grades that depend on the Python version, processes that outlive the timeout, and the child process seeing the parent's environment.
+
+## 5. Not used yet
+
+- Copying ECC `rules/common` and `rules/python` into `.claude/rules/ecc/`, and the `strict` hook profile.
+- The review agents (step 5), and `/security-scan` on the agent setup.
+- ECC in Qwen Code on the local model: see the "Two harnesses" idea in [`IDEAS.md`](../IDEAS.md).
 
 ## Commit convention
 
-Commit messages name the ECC part behind the change, for example `test: eval runner (ECC tdd-workflow)` or `fix: review findings (ECC python-reviewer)`.
+Commit messages name the ECC part behind the change, for example `fix: … (ECC tdd-workflow)`.

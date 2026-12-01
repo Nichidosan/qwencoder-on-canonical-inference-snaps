@@ -1,8 +1,10 @@
-# QwenCoder Inference Snap Lab
+# QwenCoder Lab on Canonical Inference Snaps
 
 Tests of **Qwen3 Coder** running locally through Canonical's **[qwen3-coder inference snap](https://snapcraft.io/qwen3-coder)**: what it needs on the machine, how fast it answers, and how often its code is correct on tasks with known answers.
 
 Code sent to a local model stays on the machine. The lab records the cost of that in disk, memory and time, and the pass rate on two task packs: payment and banking standards with published examples, and a subset of the public HumanEval benchmark.
+
+Independent project, not affiliated with or endorsed by Canonical. Canonical and Ubuntu are trademarks of Canonical Ltd.
 
 ## The model
 
@@ -29,6 +31,8 @@ python3 scripts/run_evals.py    --base-url http://localhost:8340/v1 --runs 5 --k
 ```
 
 Use the endpoint that `status` prints. The base path depends on the engine.
+
+The endpoint speaks the OpenAI API, so tools that already use that API (editor plugins, coding agents such as Qwen Code, Open WebUI, the OpenAI Python library) can use the local model by changing only the base URL.
 
 On a Mac, run the snap in an Ubuntu VM: see [docs/setup-macos.md](docs/setup-macos.md) for Multipass, the snap, ECC and the first runs.
 
@@ -60,7 +64,7 @@ Each task names its source. Expected answers come from the published examples or
 
 All six are graded by code: the model's function runs in a separate Python process (isolated mode, temporary folder, 10-second timeout, 2 GB memory limit), only when `--allow-exec` is given.
 
-**Model code is meant to run inside the Ubuntu VM.** On any system other than Linux, `--allow-exec` is refused before a request is sent. `--memory-mb` changes the memory limit. This is not a full sandbox: the code has the file and network rights of the user who runs it, so use a VM without sensitive data. See [ADR 0002](docs/adr/0002-localhost-only-and-sandboxed-grading.md) and [ADR 0005](docs/adr/0005-exec-linux-and-memory-limit.md).
+**Model code is meant to run inside the Ubuntu VM.** On any system other than Linux, `--allow-exec` is refused before a request is sent. `--memory-mb` changes the memory limit. This is not a full sandbox: the code has the file and network rights of the user who runs it, so use a VM without sensitive data. See [ADR 0001](docs/adr/0001-local-only-and-isolated-model-code.md).
 
 ### HumanEval subset: [`evals/humaneval_subset.jsonl`](evals/humaneval_subset.jsonl)
 
@@ -72,7 +76,7 @@ Problems HumanEval/0 to HumanEval/19 from [openai/human-eval](https://github.com
 python3 -m pytest -q
 ```
 
-184 tests, of which 4 run only on Linux. They check that all three scripts refuse a `--base-url` that is not on this machine; that model code is refused outside Linux and runs under a memory limit; that a known-correct answer passes every standards task and that the canonical solution passes every HumanEval problem; that wrong, half-even, crashing and looping answers fail; the pass@k and pass^k maths; the `/proc` and disk readings in `measure_snap.py`; and a full run against a fake local server.
+184 test cases, of which 4 run only on Linux. They check that all three scripts refuse a `--base-url` that is not on this machine; that model code is refused outside Linux and runs under a memory limit; that a known-correct answer passes every standards task and that the canonical solution passes every HumanEval problem; that wrong, half-even, crashing and looping answers fail; the pass@k and pass^k maths; the `/proc` and disk readings in `measure_snap.py`; and a full run against a fake local server.
 
 ## Results
 
@@ -80,13 +84,19 @@ python3 -m pytest -q
 
 | Date | Machine | RAM | Engine | Install time | Disk | Server memory | Tokens/s |
 |---|---|---|---|---|---|---|---|
-| TODO | | | | | | | |
+| No runs yet | | | | | | | |
 
 ### Eval packs
 
 | Date | Engine | Runs | Standards pass@1 | HumanEval/0–19 pass@1 | Median latency |
 |---|---|---|---|---|---|
-| TODO | | | | | |
+| No runs yet | | | | | |
+
+## Known gaps
+
+- The scripts refuse a `--base-url` that is not local, but `urllib` still follows HTTP redirects and uses proxy settings from the environment ([ADR 0001](docs/adr/0001-local-only-and-isolated-model-code.md)).
+- Review findings on `scripts/graders.py` are open, listed in [`docs/ecc-usage.md`](docs/ecc-usage.md#4-evidence-log).
+- No run against the snap yet: the tests use a fake local server.
 
 ## Built with ECC
 
