@@ -2,7 +2,7 @@
 
 Inference snaps run on Linux, so on a Mac the snap runs in an Ubuntu virtual machine. Claude Code with ECC runs on the Mac itself and works on the same repo folder.
 
-Written for an Apple silicon Mac with 36 GB of memory and macOS 14 or later; scale the VM sizes for other machines. The steps have not been run end to end yet: the record table at the end collects the real output. Do the parts in order: A works without the VM, C needs the local model from B. Each step ends with what you should see.
+Written for an Apple silicon Mac with 36 GB of memory and macOS 14 or later; scale the VM sizes for other machines. Each Mac step gives the app way first (GitHub Desktop, Finder, the Claude desktop app, the Multipass app, Activity Monitor) and the Terminal commands after it. Inside the VM there is no desktop, so those steps are commands typed into the VM's shell. The steps have not been run end to end yet: the record table at the end collects the real output. Do the parts in order: A works without the VM, C needs the local model from B. Each step ends with what you should see.
 
 ```
 macOS (36 GB)
@@ -21,7 +21,9 @@ macOS (36 GB)
 
 Clone it into a local folder. Keep it out of iCloud Drive: iCloud files can be cloud-only, and the VM in part B mounts a local folder.
 
-On the Mac:
+With GitHub Desktop (https://desktop.github.com): **File → Clone Repository → URL**, paste `https://github.com/Nichidosan/qwencoder-on-canonical-inference-snaps`, set **Local Path** to a `dev` folder in your home folder, then **Clone**. In Finder, the folder appears under your home folder → `dev`.
+
+Or in Terminal:
 
 ```bash
 mkdir -p ~/dev
@@ -56,7 +58,11 @@ Pick **project** scope if asked, so ECC applies to this repo only.
 
 Without Terminal: in the Claude desktop app, **Settings → Plugins → Add marketplace**, enter `affaan-m/ECC`, then install `ecc` with **Add to this computer**. It then loads in every local session (Code tab or Cowork on this Mac), not in cloud sessions. Check by typing `/` in a new local session: ECC's commands start with `ecc:`. Do not also run ECC's `install.sh`: the README says the plugin and a full manual install should not be stacked.
 
-Rules are a separate step: the plugin does not install them. ECC's README says to start with `rules/common` plus one language pack, and to copy whole folders. Copy `common` and `python` into this repo:
+Rules are a separate step: the plugin does not install them. ECC's README says to start with `rules/common` plus one language pack, and to copy whole folders. Copy `common` and `python` into this repo.
+
+With Finder: on https://github.com/affaan-m/ECC choose **Code → Download ZIP** and open the ZIP. In the repo folder, press **Cmd+Shift+.** to show hidden folders, open `.claude` (create it if missing), create `rules`, then `ecc` inside it, and drag the ZIP's `rules/common` and `rules/python` folders into `ecc`. The ZIP's `VERSION` file holds the ECC version. Cmd+Shift+. again hides the hidden folders.
+
+Or in Terminal:
 
 ```bash
 git clone https://github.com/affaan-m/ECC.git ~/dev/ECC
@@ -88,7 +94,8 @@ The VM sees no Apple GPU, so the snap uses its `cpu` engine on arm64. The 8-bit 
 ## 4. Install Multipass (Canonical's VM tool)
 
 1. Download the macOS installer from https://canonical.com/multipass/download/macos and run it with an admin account. Multipass needs macOS 14 or later.
-2. In Terminal:
+2. Open **Multipass** from Spotlight or Launchpad. Its window has a Catalogue of images and an Instances list, and an icon in the menu bar. The Multipass app is marked MVP in its documentation (added in 1.14), so the Terminal commands below stay as the fallback.
+3. To check the version in Terminal:
 
 ```bash
 multipass version
@@ -100,6 +107,10 @@ Multipass is Canonical's command-line tool for Ubuntu VMs. On macOS it runs them
 
 ## 5. Create the Ubuntu VM
 
+With the Multipass app: in **Catalogue**, pick Ubuntu 26.04 LTS (24.04 LTS if 26.04 is not listed) and open its launch settings. Set the name to `qwen`, 8 CPUs, 26 GB memory and 80 GB disk. Add a mount now: source `~/dev/qwencoder-on-canonical-inference-snaps` on the Mac, target `/home/ubuntu/lab` in the VM; that does section 7. Launch, then wait until `qwen` shows as running under **Instances**, and open a shell from there.
+
+Or in Terminal:
+
 ```bash
 multipass find
 multipass launch 26.04 --name qwen --cpus 8 --memory 26G --disk 80G
@@ -108,8 +119,9 @@ multipass info qwen
 
 `multipass find` should list 26.04. If it does not, use `24.04` in the launch line; everything else stays the same. You should see `State: Running`, `Release: Ubuntu 26.04 LTS`, 26 GB memory and about 80 GB disk. Leave a few CPU cores for macOS: on a 12-core Mac, 8 for the VM is a good start.
 
+In the VM's shell (or `multipass shell qwen` in Terminal):
+
 ```bash
-multipass shell qwen
 sudo apt update && sudo apt -y upgrade
 snap version
 ```
@@ -146,7 +158,10 @@ qwen3-coder status          # shows the web UI port
 Then on the Mac, `multipass info qwen` gives the VM's IPv4 address: open `http://<that address>:8341`. That address is on the private network between the Mac and the VM. Put the setting back with `sudo qwen3-coder unset webui.http.host` and `sudo snap restart qwen3-coder`.
 
 ## 7. Mount the repo in the VM
-On the Mac:
+
+Skip this if you added the mount when launching the VM in the Multipass app. To add it later in the app, stop `qwen`, edit its mounts, and start it again.
+
+Or in Terminal on the Mac:
 
 ```bash
 multipass mount ~/dev/qwencoder-on-canonical-inference-snaps qwen:/home/ubuntu/lab
@@ -231,10 +246,10 @@ The VM holds its memory while it runs. Each step below uses commands from the sn
 | Goal | Where | Command |
 |---|---|---|
 | Stop the model, keep it installed | VM | `sudo snap stop --disable qwen3-coder` (back on with `sudo snap start --enable qwen3-coder`) |
-| Free all of the VM's memory | Mac | `multipass stop qwen` (back on with `multipass start qwen`) |
-| Give the VM less memory or fewer CPUs | Mac | `multipass stop qwen`, then `multipass set local.qwen.memory=22G` and `multipass set local.qwen.cpus=6`, then `multipass start qwen`. 22 GB still holds the Q4_K_M model |
+| Free all of the VM's memory | Mac | Multipass app: stop `qwen` under Instances. Terminal: `multipass stop qwen` (back on with `multipass start qwen`) |
+| Give the VM less memory or fewer CPUs | Mac | Multipass app: stop `qwen`, edit its resources to 22 GB and 6 CPUs, start it. Terminal: `multipass stop qwen`, then `multipass set local.qwen.memory=22G` and `multipass set local.qwen.cpus=6`, then `multipass start qwen`. 22 GB still holds the Q4_K_M model |
 | Use a smaller model file | VM | Sideload IQ4_XS (16.4 GB) as in section 9 |
-| Remove the VM and the model | Mac | `multipass delete --purge qwen` |
+| Remove the VM and the model | Mac | Multipass app: delete `qwen` (permanent, same as the command). Terminal: `multipass delete --purge qwen` |
 
 Uninstalling Multipass removes the rest. To run part B somewhere else, any Ubuntu 24.04 or 26.04 machine with 32 GB of memory works from section 6 on.
 
@@ -271,5 +286,5 @@ Disk: two models need about 40 GB of the VM's 80 GB. To free it, `sudo snap remo
 | `run_evals.py`: pass@1 per pack | |
 | ECC version, plugin scope, hook profile | |
 | Qwen Code: connects to the snap? warnings? | |
-| Memory pressure during an eval run (Activity Monitor) | |
+| Memory pressure during an eval run (Activity Monitor → Memory tab, graph at the bottom) | |
 
