@@ -5,8 +5,10 @@ Usage:
     python3 scripts/run_evals.py --base-url http://localhost:8340/v1 --runs 5 [--allow-exec]
 
 By default both packs run: evals/standards_tasks.jsonl and evals/humaneval_subset.jsonl.
-Pass --tasks one or more times to choose files. Each task runs --runs times. Every answer is saved to results/<timestamp>/answers.jsonl,
-and a summary with pass@1, pass@k and pass^k per task goes to summary.json and stdout.
+Pass --tasks one or more times to choose files. Each task runs --runs times. The plan (tasks and
+settings) is saved first to results/<timestamp>/run.json, every answer is added to answers.jsonl as
+it arrives, and a summary with pass@1, pass@k and pass^k per task goes to summary.json and stdout.
+scripts/lab_ui.py shows these files, live while the run goes.
 Code graders execute model output, so they run only with --allow-exec, and only on Linux
 (the Ubuntu VM). --memory-mb limits the process that runs the code (default 2048).
 Standard library only.
@@ -91,6 +93,19 @@ def main():
     for name in files:
         suite = pathlib.Path(name).stem
         tasks += [{**json.loads(line), "_suite": suite} for line in open(name) if line.strip()]
+    started = datetime.datetime.now().isoformat(timespec="seconds")
+    settings = {
+        "model": model, "base_url": base, "runs": args.runs, "k": args.k,
+        "temperature": args.temperature, "allow_exec": args.allow_exec,
+        "memory_mb": args.memory_mb,
+        "task_files": [pathlib.Path(n).name for n in files],
+    }
+    # The plan is written first and each answer is flushed, so scripts/lab_ui.py can follow the run live.
+    (out / "run.json").write_text(json.dumps({
+        "started": started, **settings, "planned_answers": len(tasks) * args.runs,
+        "tasks": [{"id": t["id"], "suite": t["_suite"], "grader": t["grader"]["type"],
+                   "category": t.get("category")} for t in tasks],
+    }, indent=2))
     summary, latencies, speeds = [], [], []
     with open(out / "answers.jsonl", "w") as f:
         for task in tasks:
@@ -109,15 +124,14 @@ def main():
                     "completion_tokens": usage.get("completion_tokens"),
                     "passed": result["passed"], "detail": result["detail"], "answer": answer,
                 }, default=str) + "\n")
+                f.flush()
             row = summarise(task, graded, args.k)
             summary.append(row)
             print(json.dumps(row))
 
     report = {
-        "model": model, "base_url": base, "runs": args.runs, "k": args.k,
-        "temperature": args.temperature, "allow_exec": args.allow_exec,
-        "memory_mb": args.memory_mb,
-        "task_files": [pathlib.Path(n).name for n in files],
+        **settings,
+        "started": started, "finished": datetime.datetime.now().isoformat(timespec="seconds"),
         "median_seconds": round(statistics.median(latencies), 2) if latencies else None,
         "median_completion_tokens_per_second": round(statistics.median(speeds), 1) if speeds else None,
         "tasks": summary,

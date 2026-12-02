@@ -68,7 +68,12 @@ def test_end_to_end_as_a_command(base_url, tmp_path):
 
 
 def check_results(tmp_path):
+    plan = json.loads(next(tmp_path.glob("*/run.json")).read_text())
+    assert plan["planned_answers"] == 26 * 3 and plan["runs"] == 3
+    assert plan["tasks"][0]["id"] == "iban-check" and plan["tasks"][0]["suite"] == "standards_tasks"
+    assert plan["tasks"][-1]["suite"] == "humaneval_subset"
     summary = json.loads(next(tmp_path.glob("*/summary.json")).read_text())
+    assert summary["started"] == plan["started"] and summary["finished"] >= summary["started"]
     rows = {r["id"]: r for r in summary["tasks"]}
     assert len(rows) == 26
     assert rows["bic-format"]["pass@1"] == 0.0
@@ -86,3 +91,24 @@ def test_summary_says_why_a_task_has_no_score(kind, status):
     assert row["status"] == status
     assert row["n"] == 2
     assert "pass@1" not in row
+
+
+def test_plan_and_answers_are_on_disk_while_the_run_goes(base_url, tmp_path, monkeypatch, trusted_code):
+    """The UI follows a run live: run.json exists before the first answer, and each answer is
+    on disk before the next request."""
+    import run_evals
+    seen = []
+    real_ask = run_evals.ask
+
+    def watching_ask(*args, **kwargs):
+        run_dir = next(tmp_path.glob("*"))
+        lines = (run_dir / "answers.jsonl").read_text().count("\n") if (run_dir / "answers.jsonl").exists() else 0
+        seen.append(((run_dir / "run.json").exists(), lines))
+        return real_ask(*args, **kwargs)
+
+    monkeypatch.setattr(run_evals, "ask", watching_ask)
+    monkeypatch.setattr(sys, "argv", ["run_evals.py", "--base-url", base_url, "--runs", "2", "--k", "2",
+                                      "--tasks", str(EVALS / "standards_tasks.jsonl"), "--out-dir", str(tmp_path)])
+    main()
+    assert all(has_plan for has_plan, _ in seen)
+    assert [lines for _, lines in seen] == list(range(len(seen)))

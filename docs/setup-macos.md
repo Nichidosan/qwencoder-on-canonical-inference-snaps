@@ -179,7 +179,7 @@ cd ~/lab
 python3 -m pytest -q
 ```
 
-Expected in the VM: `184 passed` (on the Mac, 4 of them are skipped). Then:
+Expected in the VM: `226 passed` (on the Mac, 4 of them are skipped). Then:
 
 ```bash
 python3 scripts/smoke_test.py   --base-url http://localhost:8340/v1

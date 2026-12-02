@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Eval runs of Qwen3 Coder served by Canonical's qwen3-coder inference snap: progress, pass rates, answers and machine cost.">
+<title>QwenCoder Lab</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="title">QwenCoder Lab</span>
+    <span class="sub">Qwen3 Coder on Canonical's inference snap</span>
+  </div>
+  <div class="meta">
+    <label class="sr-only" for="run-select">Run</label>
+    <select id="run-select"></select>
+    <span id="status" class="pill" hidden></span>
+    <span id="timer" title="Time since the run started" hidden>0:00</span>
+  </div>
+</header>
+<div id="bar" role="progressbar" aria-label="Answers done" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
+<main id="main">
+  <section class="panel"><p class="muted">Loading the runs…</p></section>
+</main>
+<footer id="foot" class="muted small"></footer>
+<script src="app.js"></script>
+</body>
+</html>

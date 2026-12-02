@@ -36,6 +36,15 @@ The endpoint speaks the OpenAI API, so tools that already use that API (editor p
 
 On a Mac, run the snap in an Ubuntu VM: see [docs/setup-macos.md](docs/setup-macos.md) for Multipass, the snap, ECC and the first runs.
 
+## Lab UI
+
+```bash
+python3 scripts/lab_ui.py            # http://127.0.0.1:8350, refreshes every 2 s while a run is live
+python3 scripts/lab_ui.py --export site/   # one static page of the finished runs
+```
+
+A page over `results/`: answers done of planned and the time left while a run goes, a cell per task and answer that turns green or red as each answer is graded, pass@1, pass@k and pass^k per pack once the run ends, every answer with its grader result, and the snap's disk, memory and speed from `measure_snap.py`. On a Mac, run it on the Mac: it reads `results/` through the VM mount. It listens on loopback only, answers `GET` only, and sets model output as text ([ADR 0003](docs/adr/0003-local-read-only-lab-ui.md)). The export inlines the page and the data into one file that needs no server.
+
 ## What is measured
 
 | Measure | How | Script |
@@ -76,7 +85,7 @@ Problems HumanEval/0 to HumanEval/19 from [openai/human-eval](https://github.com
 python3 -m pytest -q
 ```
 
-184 test cases, of which 4 run only on Linux. They check that all three scripts refuse a `--base-url` that is not on this machine; that model code is refused outside Linux and runs under a memory limit; that a known-correct answer passes every standards task and that the canonical solution passes every HumanEval problem; that wrong, half-even, crashing and looping answers fail; the pass@k and pass^k maths; the `/proc` and disk readings in `measure_snap.py`; and a full run against a fake local server.
+226 test cases, of which 4 run only on Linux. They check that all three scripts refuse a `--base-url` that is not on this machine; that model code is refused outside Linux and runs under a memory limit; that a known-correct answer passes every standards task and that the canonical solution passes every HumanEval problem; that wrong, half-even, crashing and looping answers fail; the pass@k and pass^k maths; the `/proc` and disk readings in `measure_snap.py`; a full run against a fake local server, with its plan and answers on disk while it runs; and that the lab UI follows a run, serves loopback only and read-only, refuses paths outside `results/`, and exports answers that cannot break out of the page.
 
 ## Results
 
@@ -94,6 +103,7 @@ python3 -m pytest -q
 
 ## Known gaps
 
+- In a 26 GB VM the snap's `cpu` engine (rev 63) is killed for lack of memory while it loads the model: the server starts with `--fit-ctx 4096` and no upper limit, so llama.cpp sizes the context (260,096 tokens, 4 slots) to about 25.1 of 26 GB, and the kernel stops it. Seen 2 Dec 2026; no eval has run on the snap yet.
 - The scripts refuse a `--base-url` that is not local, but `urllib` still follows HTTP redirects and uses proxy settings from the environment ([ADR 0001](docs/adr/0001-local-only-and-isolated-model-code.md)).
 - Review findings on `scripts/graders.py` are open, listed in [`docs/ecc-usage.md`](docs/ecc-usage.md#4-evidence-log).
 - No run against the snap yet: the tests use a fake local server.
