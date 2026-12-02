@@ -120,6 +120,9 @@ tr.detail:hover td{background:none}
 .cases .ok{color:var(--ok)} .cases .bad{color:var(--bad)}
 .cases .got{color:var(--muted)}
 .why{padding:8px 12px;font:13px var(--font-num);color:var(--bad)}
+.repair{border-bottom:1px solid var(--line);background:var(--warn-bg)}
+.repairhead{display:flex;gap:12px;align-items:center;padding:8px 12px 0;font-size:13px;color:var(--muted)}
+.repair pre{border-top:1px solid var(--line)}
 pre{margin:0;padding:12px 14px;background:var(--code);border-top:1px solid var(--line);overflow:auto;max-height:420px;
   font:13px/1.5 var(--font-num);tab-size:4}
 .linkbtn{all:unset;cursor:pointer;color:var(--brand);font-size:13px;font-weight:600;margin-left:auto}

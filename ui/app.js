@@ -126,6 +126,10 @@
     const settings = [
       m.model, `${m.runs ?? "?"} runs per task`, `k = ${m.k ?? "?"}`,
       num(m.temperature) ? `temperature ${m.temperature}` : null,
+      m.sampling && num(m.sampling.top_p) ? `top_p ${m.sampling.top_p}` : null,
+      m.sampling && num(m.sampling.top_k) ? `top_k ${m.sampling.top_k}` : null,
+      m.sampling && num(m.sampling.repeat_penalty) ? `repeat penalty ${m.sampling.repeat_penalty}` : null,
+      m.repair ? `${m.repair} repair round${m.repair > 1 ? "s" : ""} (one failing case shown)` : null,
       m.allow_exec ? `code graded in the VM, ${m.memory_mb ?? "?"} MiB limit` : "code not run (no --allow-exec)",
     ].filter(Boolean).join(" · ");
     const left = run.status === "running"
@@ -180,24 +184,38 @@
       pre.firstChild.textContent = full ? a.answer : code;
       toggle.textContent = full ? "Show code only" : "Show the full answer";
     } }, "Show the full answer") : null;
-    let detail = null;
-    if (Array.isArray(a.detail) && a.detail.length) {
-      detail = h("ul", { class: "cases" }, a.detail.map((c) => h("li", null,
-        h("span", { class: `mark ${c.ok ? "ok" : "bad"}` }, c.ok ? "✓" : "✕"),
-        h("span", null, c.case === "humaneval" ? "HumanEval check()" : `(${(c.case || []).map((x) => JSON.stringify(x)).join(", ")})`),
-        c.got != null ? h("span", { class: "got" }, `→ ${c.got}`) : null)));
-    } else if (a.detail && typeof a.detail === "string") {
-      detail = h("div", { class: "why" }, a.detail);
-    } else if (a.detail && typeof a.detail === "object" && !Array.isArray(a.detail)) {
-      detail = h("div", { class: "why" }, JSON.stringify(a.detail));
+    const detail = detailOf(a.detail);
+    let repair = null;
+    if (a.first) {                              // the answer was repaired: show what the first try did
+      const firstCode = codeOf(a.first.answer) ?? (a.first.answer || "");
+      const firstPre = h("pre", { hidden: true }, h("code", null, firstCode));
+      const show = h("button", { class: "linkbtn", type: "button", onclick: () => {
+        firstPre.hidden = !firstPre.hidden;
+        show.textContent = firstPre.hidden ? "Show the first try" : "Hide the first try";
+      } }, "Show the first try");
+      repair = h("div", { class: "repair" },
+        h("div", { class: "repairhead" }, h("span", null, `First try failed; after ${a.attempts - 1} repair round${a.attempts > 2 ? "s" : ""} with one failing case shown:`), show),
+        detailOf(a.first.detail), firstPre);
     }
+    const label = { pass: a.first ? "Passed after repair" : "Passed", fail: a.first ? "Failed after repair" : "Failed", ungraded: "Not graded" }[st];
     return h("article", { class: `ans ${st}` },
       h("div", { class: "anshead" },
-        h("span", { class: `pill ${st}` }, { pass: "Passed", fail: "Failed", ungraded: "Not graded" }[st]),
+        h("span", { class: `pill ${st}` }, label),
         h("h3", null, `Answer ${a.run + 1}`),
         h("span", { class: "facts" }, `${span(a.seconds)} · ${a.completion_tokens ?? "?"} tokens`),
         toggle),
-      detail, pre);
+      repair, detail, pre);
+  }
+  function detailOf(d) {
+    if (Array.isArray(d) && d.length && d.every((c) => c && typeof c === "object")) {
+      return h("ul", { class: "cases" }, d.map((c) => h("li", null,
+        h("span", { class: `mark ${c.ok ? "ok" : "bad"}` }, c.ok ? "✓" : "✕"),
+        h("span", null, c.case === "humaneval" ? "HumanEval check()" : `(${(c.case || []).map((x) => JSON.stringify(x)).join(", ")})`),
+        c.got != null ? h("span", { class: "got" }, `→ ${c.got}`) : null)));
+    }
+    if (d && typeof d === "string") return h("div", { class: "why" }, d);
+    if (d && typeof d === "object") return h("div", { class: "why" }, JSON.stringify(d));
+    return null;
   }
   function pack(run, suite, rows, next, fresh) {
     const [title, about] = SUITES[suite] || [suite || "Tasks", ""];
@@ -206,10 +224,16 @@
     const count = (x) => all.filter((y) => y === x).length;
     const P = count("pass"), F = count("fail"), U = count("ungraded"), T = all.length || 1;
     const showCat = rows.some((r) => r.category && r.category !== "humaneval");
+    const repairRun = ((run.manifest || s || {}).repair || 0) > 0;
+    const firstTry = (row) => {                  // share of answers that passed at the first try
+      const own = run.answers.filter((a) => a.id === row.id && a.passed != null);
+      return own.length ? own.filter((a) => (a.first ? a.first.passed : a.passed) === true).length / own.length : null;
+    };
     const table = h("table", null,
-      h("colgroup", null, h("col", { class: "c-task" }), h("col", { class: "c-cells" }), h("col"), h("col"), h("col", { class: "opt" }), h("col", { class: "opt" })),
+      h("colgroup", null, h("col", { class: "c-task" }), h("col", { class: "c-cells" }), h("col"), repairRun ? h("col") : null, h("col"), h("col", { class: "opt" }), h("col", { class: "opt" })),
       h("thead", null, h("tr", null, h("th", null, "Task"), h("th", { class: "cells" }, "Answers"), h("th", null, "Passed"),
-        h("th", null, "pass@1"), h("th", { class: "opt" }, `pass@${k}`), h("th", { class: "opt" }, `pass^${k}`))),
+        repairRun ? h("th", { title: "pass@1 before any repair" }, "First try") : null,
+        h("th", { title: repairRun ? "pass@1 after repair" : null }, "pass@1"), h("th", { class: "opt" }, `pass@${k}`), h("th", { class: "opt" }, `pass^${k}`))),
       h("tbody", null, rows.flatMap((row) => {
         const open = state.open.has(row.id);
         const final = passAt(row, s, k);
@@ -222,13 +246,14 @@
           h("td", null, btn, showCat && row.category ? h("span", { class: "cat" }, row.category) : null),
           h("td", { class: "cells" }, cells(row, next, fresh)),
           h("td", { class: "num" }, row.graded ? `${row.passes}/${row.graded}` : "–"),
+          repairRun ? h("td", { class: "num" }, firstTry(row) != null ? pct(firstTry(row)) : "–") : null,
           final && final[0] != null ? h("td", { class: "num" }, pct(final[0]))
             : h("td", { class: "num sofar", title: final && final[3] ? final[3] : "so far" }, soFar != null ? pct(soFar) : "–"),
           h("td", { class: "num opt" }, final ? pct(final[1]) : "–"),
           h("td", { class: "num opt" }, final ? pct(final[2]) : "–"));
         if (!open) return [tr];
         const answers = run.answers.filter((a) => a.id === row.id).sort((a, b) => a.run - b.run);
-        return [tr, h("tr", { class: "detail" }, h("td", { colspan: "6" },
+        return [tr, h("tr", { class: "detail" }, h("td", { colspan: repairRun ? "7" : "6" },
           h("div", { class: "answers" }, answers.length ? answers.map(answerCard) : h("p", { class: "muted" }, "No answer yet."))))];
       })));
     return h("section", { class: "panel" },

@@ -203,7 +203,7 @@ def test_run_evals_passes_the_limit_on_and_records_it(monkeypatch, run_main, tmp
     task.write_text(json.dumps({"id": "t", "prompt": "p", "grader": GRADER}) + "\n")
     used = []
 
-    def fake_call(url, payload=None):
+    def fake_call(url, payload=None, timeout=None):
         if payload is None:
             return {"data": [{"id": "fake"}]}
         return {"choices": [{"message": {"content": ANSWER}}]}

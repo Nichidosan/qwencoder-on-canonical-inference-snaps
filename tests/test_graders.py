@@ -108,3 +108,21 @@ def test_pass_pow_k():
 def test_k_larger_than_n():
     with pytest.raises(ValueError):
         pass_at_k(2, 1, 3)
+
+
+SPEC = load("standards_spec_tasks.jsonl")
+
+
+def test_spec_pack_keeps_the_tasks_and_test_cases():
+    assert set(SPEC) == {f"{task_id}-spec" for task_id in TASKS}
+    for task_id, task in TASKS.items():
+        spec = SPEC[f"{task_id}-spec"]
+        assert spec["grader"] == task["grader"] and spec["source"] and spec["prompt"] != task["prompt"]
+        for args, _expected in task["grader"]["cases"]:          # no test input is given away in the prompt
+            assert all(str(a) not in spec["prompt"] for a in args if len(str(a)) > 4)
+
+
+@pytest.mark.parametrize("task_id", sorted(ref.STANDARDS))
+def test_reference_answers_pass_the_spec_pack(task_id):
+    result = grade(ref.STANDARDS[task_id], SPEC[f"{task_id}-spec"]["grader"], allow_exec=True)
+    assert result["passed"] is True, result["detail"]
