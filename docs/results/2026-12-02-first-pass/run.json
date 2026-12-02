@@ -1,0 +1,175 @@
+{
+  "started": "2026-12-02T16:17:41",
+  "model": "qwen3-coder-30b-a3b",
+  "base_url": "http://localhost:8340/v1",
+  "runs": 5,
+  "k": 3,
+  "temperature": 0.2,
+  "max_tokens": 2048,
+  "request_timeout": 600,
+  "allow_exec": true,
+  "memory_mb": 2048,
+  "task_files": [
+    "standards_tasks.jsonl",
+    "humaneval_subset.jsonl"
+  ],
+  "planned_answers": 130,
+  "tasks": [
+    {
+      "id": "iban-check",
+      "suite": "standards_tasks",
+      "grader": "code",
+      "category": "payments"
+    },
+    {
+      "id": "luhn-check",
+      "suite": "standards_tasks",
+      "grader": "code",
+      "category": "cards"
+    },
+    {
+      "id": "rf-creditor-reference",
+      "suite": "standards_tasks",
+      "grader": "code",
+      "category": "payments"
+    },
+    {
+      "id": "bic-format",
+      "suite": "standards_tasks",
+      "grader": "code",
+      "category": "payments"
+    },
+    {
+      "id": "iso4217-minor-units",
+      "suite": "standards_tasks",
+      "grader": "code",
+      "category": "payments"
+    },
+    {
+      "id": "cobol-decimal-interest",
+      "suite": "standards_tasks",
+      "grader": "code",
+      "category": "core-banking"
+    },
+    {
+      "id": "humaneval-0",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-1",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-2",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-3",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-4",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-5",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-6",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-7",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-8",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-9",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-10",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-11",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-12",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-13",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-14",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-15",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-16",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-17",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-18",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    },
+    {
+      "id": "humaneval-19",
+      "suite": "humaneval_subset",
+      "grader": "humaneval",
+      "category": "humaneval"
+    }
+  ]
+}

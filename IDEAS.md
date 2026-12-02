@@ -21,6 +21,22 @@ Scored with RICE. Score = R × I × C ÷ E. All scores are my estimates.
 
 Next: offline install, quantisation comparison and bigger standards pack, in that order.
 
+## After the first pass (2 Dec 2026)
+
+The [first pass](docs/results/2026-12-02-first-pass.md) measured one setup. These comparisons use the same tasks and test cases, so each changes one thing.
+
+| Comparison | What changes | Status |
+|---|---|---|
+| **Second pass** | Qwen's recommended sampling (temperature 0.7, top_p 0.8, top_k 20, repetition penalty 1.05), one repair round with one failing case shown, and spec prompts that state the rule ([ADR 0004](docs/adr/0004-second-pass-repair-and-spec-prompts.md)) | Tooling built and tested; not run |
+| **LM Studio on the Mac** | Same Q4_K_M file, run by LM Studio on the Mac's GPU (Metal) instead of the snap on the VM's CPU: speed, memory and pass rates with identical weights | Not started; `run_evals.py` would reach it from the VM through a tunnel to the Mac |
+| **Higher quantisation** | Q5 or Q6 through the snap's sideload (see rank 2 above); needs a VM of about 30 GB | Not started |
+| **Full precision** | The BF16 model (about 61 GB) on a larger machine or a hosted endpoint, kept apart from the local-only runs (ADR 0001) | Not started |
+| **Larger model** | Qwen3-Coder-480B-A35B as a ceiling, hosted only | Not started |
+| **Bigger public benchmarks** | Full HumanEval and MBPP with EvalPlus's stricter tests, LiveCodeBench (dated problems, less likely to be in training data), a small Aider-Polyglot subset. SWE-bench needs Docker and many CPU hours | Not started |
+| **Agent loop** | Qwen Code on the snap (Part C of the Mac guide) on the same tasks, next to Claude Code | Not started |
+
+Qwen's own published scores for this model are agentic (for example 51.6 on SWE-bench Verified, 33.3 on Aider-Polyglot), from [its model card](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct).
+
 ## Background for the quantisation comparison
 
 Published tests found small accuracy losses from quantisation. Over 500,000 evaluations of Llama 3.1 (8B, 70B, 405B) found 99.9% recovery for 8-bit and 98.9% for 4-bit on coding tasks ([Kurtic et al., arXiv:2411.02355](https://arxiv.org/abs/2411.02355)). LLM.int8() ran models up to 175B parameters in 8-bit without performance degradation ([Dettmers et al., NeurIPS 2022](https://arxiv.org/abs/2208.07339)). Those tests used FP8, INT8 and GPTQ-style INT4 formats. The comparison checks whether the GGUF K-quants used by llama.cpp behave the same on this lab's tasks.

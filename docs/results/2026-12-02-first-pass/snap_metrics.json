@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-02T14:55:15",
+  "machine": {
+    "system": "Linux-7.0.0-44-generic-aarch64-with-glibc2.43",
+    "cpu": "aarch64",
+    "cpus": 8,
+    "memory_kib": {
+      "MemTotal": 26604724,
+      "MemAvailable": 4693820
+    }
+  },
+  "snap_list": "Name         Version                Rev  Tracking       Publisher  Notes\nqwen3-coder  2.0.0-beta.14+7e755bd  63   latest/stable  ubuntu**   components[5/7]",
+  "snap_status": "engine: cpu\nservices:\n    server: active\n    server-webui: active\nentrypoints:\n    openai:\n        url: http://127.0.0.1:8340/v1\n    webui:\n        url: http://127.0.0.1:8341\nmodel:\n    name: qwen3-coder-30b-a3b",
+  "disk_bytes": {
+    "/snap/qwen3-coder": 18613318256,
+    "/var/snap/qwen3-coder": 172
+  },
+  "server_processes": [
+    {
+      "pid": 394896,
+      "rss_kib": 22932572,
+      "cmd": "llama-server --model /tmp/model-qwen3-coder-30b-a3b-q4-k-m-gguf-shards/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M-00001-of-0000"
+    }
+  ],
+  "speed": {
+    "model": "qwen3-coder-30b-a3b",
+    "requests": [
+      {
+        "seconds": 5.99,
+        "completion_tokens": 72,
+        "tokens_per_second": 12.0
+      },
+      {
+        "seconds": 2.88,
+        "completion_tokens": 72,
+        "tokens_per_second": 25.0
+      },
+      {
+        "seconds": 3.7,
+        "completion_tokens": 72,
+        "tokens_per_second": 19.4
+      },
+      {
+        "seconds": 3.26,
+        "completion_tokens": 72,
+        "tokens_per_second": 22.1
+      },
+      {
+        "seconds": 3.23,
+        "completion_tokens": 72,
+        "tokens_per_second": 22.3
+      }
+    ],
+    "median_tokens_per_second": 22.1,
+    "median_seconds": 3.26
+  }
+}

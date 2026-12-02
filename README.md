@@ -23,6 +23,7 @@ Independent project, not affiliated with or endorsed by Canonical. Canonical and
 ```bash
 time sudo snap install qwen3-coder   # note the download and install time
 qwen3-coder status                   # service state, endpoint, engine
+sudo qwen3-coder set env.llama-arg-ctx-size=32768   # needed on a 26 GB machine, see Known gaps
 qwen3-coder chat                     # terminal chat
 
 python3 scripts/smoke_test.py   --base-url http://localhost:8340/v1
@@ -85,7 +86,7 @@ Problems HumanEval/0 to HumanEval/19 from [openai/human-eval](https://github.com
 python3 -m pytest -q
 ```
 
-226 test cases, of which 4 run only on Linux. They check that all three scripts refuse a `--base-url` that is not on this machine; that model code is refused outside Linux and runs under a memory limit; that a known-correct answer passes every standards task and that the canonical solution passes every HumanEval problem; that wrong, half-even, crashing and looping answers fail; the pass@k and pass^k maths; the `/proc` and disk readings in `measure_snap.py`; a full run against a fake local server, with its plan and answers on disk while it runs; and that the lab UI follows a run, serves loopback only and read-only, refuses paths outside `results/`, and exports answers that cannot break out of the page.
+247 test cases, of which 4 run only on Linux. They check that all three scripts refuse a `--base-url` that is not on this machine; that model code is refused outside Linux and runs under a memory limit; that a known-correct answer passes every standards task and that the canonical solution passes every HumanEval problem; that wrong, half-even, crashing and looping answers fail; the pass@k and pass^k maths; the `/proc` and disk readings in `measure_snap.py`; a full run against a fake local server, with its plan and answers on disk while it runs; and that the lab UI follows a run, serves loopback only and read-only, refuses paths outside `results/`, and exports answers that cannot break out of the page.
 
 ## Results
 
@@ -93,20 +94,22 @@ python3 -m pytest -q
 
 | Date | Machine | RAM | Engine | Install time | Disk | Server memory | Tokens/s |
 |---|---|---|---|---|---|---|---|
-| No runs yet | | | | | | | |
+| 2 Dec 2026 | Multipass VM (8 vCPUs) on an M3 Pro Mac, arm64, CPU only | 26 GB | `cpu`, rev 63, context capped at 32k | 30 min 23 s | 18.6 GB | 21.9 GB | 22.1 (short requests), 17.0 (eval run) |
 
 ### Eval packs
 
 | Date | Engine | Runs | Standards pass@1 | HumanEval/0–19 pass@1 | Median latency |
 |---|---|---|---|---|---|
-| No runs yet | | | | | |
+| 2 Dec 2026 | `cpu`, Q4_K_M, temperature 0.2, one attempt | 5 | 0.50 (15 of 30) | 1.00 (100 of 100) | 9.5 s |
+
+Standards by task: Luhn, BIC format and ISO 4217 minor units 5 of 5 each; IBAN, RF creditor reference and COBOL interest 0 of 5 each, each from one wrong detail in otherwise sound code. Setup, the three failures, caveats and all 130 answers: [docs/results/2026-12-02-first-pass.md](docs/results/2026-12-02-first-pass.md).
 
 ## Known gaps
 
-- In a 26 GB VM the snap's `cpu` engine (rev 63) is killed for lack of memory while it loads the model: the server starts with `--fit-ctx 4096` and no upper limit, so llama.cpp sizes the context (260,096 tokens, 4 slots) to about 25.1 of 26 GB, and the kernel stops it. Seen 2 Dec 2026; no eval has run on the snap yet.
+- In a 26 GB VM the snap's `cpu` engine (rev 63) is killed for lack of memory while it loads the model: the server starts with `--fit-ctx 4096` and no upper limit, so llama.cpp sizes the context (260,096 tokens, 4 slots) to about 25.1 of 26 GB, and the kernel stops it, 10 times in a row on 2 Dec 2026. Workaround: `sudo qwen3-coder set env.llama-arg-ctx-size=32768`, after which it loads in under 4 minutes. A draft report for Canonical is in [docs/upstream/qwen3-coder-cpu-oom.md](docs/upstream/qwen3-coder-cpu-oom.md).
 - The scripts refuse a `--base-url` that is not local, but `urllib` still follows HTTP redirects and uses proxy settings from the environment ([ADR 0001](docs/adr/0001-local-only-and-isolated-model-code.md)).
 - Review findings on `scripts/graders.py` are open, listed in [`docs/ecc-usage.md`](docs/ecc-usage.md#4-evidence-log).
-- No run against the snap yet: the tests use a fake local server.
+- One setup so far: the snap's Q4_K_M build on CPU, short prompts, one attempt per answer. The second pass and the comparisons in [IDEAS.md](IDEAS.md) are not run yet.
 
 ## Built with ECC
 

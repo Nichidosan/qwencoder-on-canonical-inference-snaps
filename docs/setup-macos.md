@@ -137,7 +137,16 @@ time sudo snap install qwen3-coder
 qwen3-coder status
 ```
 
-`time` prints how long the download and install took: write it down. At 100 Mbit/s, 18 GB takes about 25 minutes to download. `status` should show the `cpu` engine and an endpoint on port 8340.
+`time` prints how long the download and install took: write it down. At 100 Mbit/s, 18 GB takes about 25 minutes to download (30 min 23 s on 1 Dec 2026). `status` should show the `cpu` engine and an endpoint on port 8340.
+
+In a 26 GB VM, cap the context before the first request, or the server is killed for lack of memory while it loads and restarts in a loop (`journalctl -u snap.qwen3-coder.server` shows `oom-kill`):
+
+```bash
+sudo qwen3-coder set --no-restart env.llama-arg-ctx-size=32768
+sudo snap restart qwen3-coder
+```
+
+Loading then takes about 4 minutes; until it is done the API answers `503 Loading model`. Undo with `sudo qwen3-coder unset env.llama-arg-ctx-size`.
 
 ```bash
 qwen3-coder chat
@@ -164,10 +173,12 @@ Skip this if you added the mount when launching the VM in the Multipass app. To 
 Or in Terminal on the Mac:
 
 ```bash
-multipass mount ~/dev/qwencoder-on-canonical-inference-snaps qwen:/home/ubuntu/lab
+multipass stop qwen
+multipass mount --type native ~/dev/qwencoder-on-canonical-inference-snaps qwen:/home/ubuntu/lab
+multipass start qwen
 ```
 
-In the VM, `ls ~/lab` shows the repo.
+In the VM, `ls ~/lab` shows the repo. A native mount needs the VM stopped while it is added. Without `--type native`, Multipass makes a classic mount, which first installs the `multipass-sshfs` snap from the Snap Store inside the VM; on 1 Dec 2026 that failed during a Snap Store outage.
 
 ## 8. Tests and first runs
 
@@ -179,7 +190,7 @@ cd ~/lab
 python3 -m pytest -q
 ```
 
-Expected in the VM: `226 passed` (on the Mac, 4 of them are skipped). Then:
+Expected in the VM: `247 passed` (on the Mac, 4 of them are skipped). Then:
 
 ```bash
 python3 scripts/smoke_test.py   --base-url http://localhost:8340/v1
