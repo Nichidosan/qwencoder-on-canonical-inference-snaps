@@ -104,6 +104,22 @@ python3 -m pytest -q
 
 Standards by task: Luhn, BIC format and ISO 4217 minor units 5 of 5 each; IBAN, RF creditor reference and COBOL interest 0 of 5 each, each from one wrong detail in otherwise sound code. Setup, the three failures, caveats and all 130 answers: [docs/results/2026-12-02-first-pass.md](docs/results/2026-12-02-first-pass.md).
 
+### Qwen's published scores for this model
+
+Qwen's own agent runs, from the chart on [its model card](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct), read on 2 Dec 2026, next to this lab's single-attempt runs. Browser and tool-use rows: [first-pass results](docs/results/2026-12-02-first-pass.md#published-scores-next-to-this-pass).
+
+| Benchmark | Qwen3-Coder-30B-A3B (this model) | Qwen3-Coder-480B-A35B |
+|---|---|---|
+| SWE-bench Verified (500 turns) | 51.6 | 69.6 |
+| SWE-bench Live | 20.7 | 26.3 |
+| SWE-bench Multilingual | 34.7 | 54.7 |
+| Multi-SWE-bench mini | 19.5 | 25.8 |
+| Multi-SWE-bench flash | 19.3 | 27.0 |
+| Terminal-Bench | 31.3 | 37.5 |
+| Aider-Polyglot | 33.3 | 61.8 |
+| Spider2 | 21.4 | 31.1 |
+| **This lab, first pass: payment standards / HumanEval 0–19** | **50.0 / 100.0** pass@1 | Not run |
+
 ## Known gaps
 
 - In a 26 GB VM the snap's `cpu` engine (rev 63) is killed for lack of memory while it loads the model: the server starts with `--fit-ctx 4096` and no upper limit, so llama.cpp sizes the context (260,096 tokens, 4 slots) to about 25.1 of 26 GB, and the kernel stops it, 10 times in a row on 2 Dec 2026. Workaround: `sudo qwen3-coder set env.llama-arg-ctx-size=32768`, after which it loads in under 4 minutes. A draft report for Canonical is in [docs/upstream/qwen3-coder-cpu-oom.md](docs/upstream/qwen3-coder-cpu-oom.md).

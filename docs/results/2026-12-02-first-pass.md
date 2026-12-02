@@ -54,10 +54,32 @@ Each answer was checked by running it against cases with published expected valu
 
 The pattern is the same in all three: the model knows the shape of the algorithm and gets one detail wrong from habit, in code that reads as correct. Tests with published values catch it; a quick review may not.
 
+## Published scores next to this pass
+
+Qwen's scores come from the chart on [its model card](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct): Qwen's own runs, with the model working as an agent that runs code or calls tools and sees the results. The lab's row is this pass: the 4-bit build on CPU, one attempt per answer, no feedback. Read from the card on 2 Dec 2026. Every results page repeats this table with its own row added.
+
+| Benchmark | What it tests | Qwen3-Coder-30B-A3B (this model) | Qwen3-Coder-480B-A35B |
+|---|---|---|---|
+| SWE-bench Verified | Fixing real GitHub issues (OpenHands, 500 turns) | 51.6 | 69.6 |
+| SWE-bench Verified | Same, 100 turns | 51.6 | 67.0 |
+| SWE-bench Live | Fixing recent GitHub issues | 20.7 | 26.3 |
+| SWE-bench Multilingual | Fixing GitHub issues in several languages | 34.7 | 54.7 |
+| Multi-SWE-bench mini | Fixing GitHub issues in several languages | 19.5 | 25.8 |
+| Multi-SWE-bench flash | Fixing GitHub issues in several languages | 19.3 | 27.0 |
+| Terminal-Bench | Tasks in a terminal | 31.3 | 37.5 |
+| Aider-Polyglot | Coding exercises in 6 languages | 33.3 | 61.8 |
+| Spider2 | SQL on real databases | 21.4 | 31.1 |
+| WebArena | Tasks in a web browser | 43.5 | 49.9 |
+| Mind2Web | Tasks on real websites | 51.0 | 55.8 |
+| BFCL-v3 | Function calling | 62.2 | 68.7 |
+| TAU-Bench Retail | Tool use in a retail support task | 68.7 | 77.5 |
+| TAU-Bench Airline | Tool use in an airline support task | 48.0 | 60.0 |
+| **This lab, first pass (2 Dec 2026)** | Payment standards, 6 tasks | **50.0** pass@1 | Not run |
+| **This lab, first pass (2 Dec 2026)** | HumanEval 0–19 | **100.0** pass@1 | Not run |
+
 ## How to read this
 
 - This is one setup: the 4-bit build, CPU only, short prompts without examples, temperature 0.2, one attempt. Qwen recommends temperature 0.7, top_p 0.8, top_k 20 and repetition penalty 1.05 for this model; those were not used here.
-- Qwen publishes agentic results for this model, where it runs code and sees errors (for example 51.6 on SWE-bench Verified and 33.3 on Aider-Polyglot, against 69.6 and 61.8 for Qwen3-Coder-480B-A35B), from [its model card](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct). A single attempt is a harder test of the same model.
 - HumanEval 0–19 has been public since 2021, so a perfect score may partly reflect training data. Twenty problems are not comparable with full HumanEval results.
 - Five answers per task at temperature 0.2 are nearly identical, so one mistake repeats five times; pass@3 cannot rise above pass@1 that way.
 

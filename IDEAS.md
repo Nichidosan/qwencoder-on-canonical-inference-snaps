@@ -35,7 +35,7 @@ The [first pass](docs/results/2026-12-02-first-pass.md) measured one setup. Thes
 | **Bigger public benchmarks** | Full HumanEval and MBPP with EvalPlus's stricter tests, LiveCodeBench (dated problems, less likely to be in training data), a small Aider-Polyglot subset. SWE-bench needs Docker and many CPU hours | Not started |
 | **Agent loop** | Qwen Code on the snap (Part C of the Mac guide) on the same tasks, next to Claude Code | Not started |
 
-Qwen's own published scores for this model are agentic (for example 51.6 on SWE-bench Verified, 33.3 on Aider-Polyglot), from [its model card](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct).
+Qwen's own published scores for this model, next to each pass of this lab: [table](docs/results/2026-12-02-first-pass.md#published-scores-next-to-this-pass).
 
 ## Background for the quantisation comparison
 
