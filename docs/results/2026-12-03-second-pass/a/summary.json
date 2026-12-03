@@ -1,0 +1,88 @@
+{
+  "model": "qwen3-coder-30b-a3b",
+  "base_url": "http://localhost:8340/v1",
+  "runs": 5,
+  "k": 3,
+  "temperature": 0.7,
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "repeat_penalty": 1.05
+  },
+  "repair": 0,
+  "max_tokens": 2048,
+  "request_timeout": 600,
+  "allow_exec": true,
+  "memory_mb": 2048,
+  "task_files": [
+    "standards_tasks.jsonl"
+  ],
+  "started": "2026-12-02T22:38:16",
+  "finished": "2026-12-02T22:46:45",
+  "failed_requests": 0,
+  "median_seconds": 15.93,
+  "median_completion_tokens_per_second": 18.7,
+  "tasks": [
+    {
+      "id": "iban-check",
+      "suite": "standards_tasks",
+      "grader": "code",
+      "n": 5,
+      "passes": 0,
+      "pass@1": 0.0,
+      "pass@3": 0.0,
+      "pass^3": 0.0
+    },
+    {
+      "id": "luhn-check",
+      "suite": "standards_tasks",
+      "grader": "code",
+      "n": 5,
+      "passes": 5,
+      "pass@1": 1.0,
+      "pass@3": 1.0,
+      "pass^3": 1.0
+    },
+    {
+      "id": "rf-creditor-reference",
+      "suite": "standards_tasks",
+      "grader": "code",
+      "n": 5,
+      "passes": 1,
+      "pass@1": 0.2,
+      "pass@3": 0.6,
+      "pass^3": 0.0
+    },
+    {
+      "id": "bic-format",
+      "suite": "standards_tasks",
+      "grader": "code",
+      "n": 5,
+      "passes": 3,
+      "pass@1": 0.6,
+      "pass@3": 1.0,
+      "pass^3": 0.1
+    },
+    {
+      "id": "iso4217-minor-units",
+      "suite": "standards_tasks",
+      "grader": "code",
+      "n": 5,
+      "passes": 3,
+      "pass@1": 0.6,
+      "pass@3": 1.0,
+      "pass^3": 0.1
+    },
+    {
+      "id": "cobol-decimal-interest",
+      "suite": "standards_tasks",
+      "grader": "code",
+      "n": 5,
+      "passes": 1,
+      "pass@1": 0.2,
+      "pass@3": 0.6,
+      "pass^3": 0.0
+    }
+  ]
+}

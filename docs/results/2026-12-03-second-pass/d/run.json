@@ -1,0 +1,61 @@
+{
+  "started": "2026-12-03T14:10:04",
+  "model": "qwen3-coder-30b-a3b",
+  "base_url": "http://localhost:8340/v1",
+  "runs": 5,
+  "k": 3,
+  "temperature": 0.7,
+  "sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "repeat_penalty": 1.05
+  },
+  "repair": 1,
+  "max_tokens": 2048,
+  "request_timeout": 600,
+  "allow_exec": true,
+  "memory_mb": 2048,
+  "task_files": [
+    "standards_spec_tasks.jsonl"
+  ],
+  "planned_answers": 30,
+  "tasks": [
+    {
+      "id": "iban-check-spec",
+      "suite": "standards_spec_tasks",
+      "grader": "code",
+      "category": "payments"
+    },
+    {
+      "id": "luhn-check-spec",
+      "suite": "standards_spec_tasks",
+      "grader": "code",
+      "category": "cards"
+    },
+    {
+      "id": "rf-creditor-reference-spec",
+      "suite": "standards_spec_tasks",
+      "grader": "code",
+      "category": "payments"
+    },
+    {
+      "id": "bic-format-spec",
+      "suite": "standards_spec_tasks",
+      "grader": "code",
+      "category": "payments"
+    },
+    {
+      "id": "iso4217-minor-units-spec",
+      "suite": "standards_spec_tasks",
+      "grader": "code",
+      "category": "payments"
+    },
+    {
+      "id": "cobol-decimal-interest-spec",
+      "suite": "standards_spec_tasks",
+      "grader": "code",
+      "category": "core-banking"
+    }
+  ]
+}

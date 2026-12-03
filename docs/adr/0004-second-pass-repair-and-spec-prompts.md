@@ -1,6 +1,6 @@
 # ADR 0004: A second pass measures repair and spec prompts, next to the unchanged first pass
 
-**Decided:** 2 Dec 2026 by Hasan Guner, the maintainer. Drafted with Claude Code. Status: tooling built and tested; the second pass has not run yet.
+**Decided:** 2 Dec 2026 by Hasan Guner, the maintainer. Drafted with Claude Code. Status: run on 2–3 Dec 2026, [results](../results/2026-12-03-second-pass.md).
 
 **Context.** The first run on the snap (2 Dec 2026) passed all 100 HumanEval 0–19 answers and 15 of 30 standards answers: three tasks failed in every answer with the same kind of slip. That run asked once per answer, with short prompts, temperature 0.2 and the server's other sampling defaults. Qwen's model card recommends temperature 0.7, top_p 0.8, top_k 20 and repetition penalty 1.05, and Qwen reports agentic scores, where the model sees errors and tries again. A fair picture needs both the single-shot baseline and what it takes to get the tasks right.
 

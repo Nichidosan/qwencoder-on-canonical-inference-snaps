@@ -27,7 +27,7 @@ The [first pass](docs/results/2026-12-02-first-pass.md) measured one setup. Thes
 
 | Comparison | What changes | Status |
 |---|---|---|
-| **Second pass** | Qwen's recommended sampling (temperature 0.7, top_p 0.8, top_k 20, repetition penalty 1.05), one repair round with one failing case shown, and spec prompts that state the rule ([ADR 0004](docs/adr/0004-second-pass-repair-and-spec-prompts.md)) | Tooling built and tested; not run |
+| **Second pass** | Qwen's recommended sampling (temperature 0.7, top_p 0.8, top_k 20, repetition penalty 1.05), one repair round with one failing case shown, and spec prompts that state the rule ([ADR 0004](docs/adr/0004-second-pass-repair-and-spec-prompts.md)) Run 2–3 Dec 2026: [results](docs/results/2026-12-03-second-pass.md) |
 | **LM Studio on the Mac** | Same Q4_K_M file, run by LM Studio on the Mac's GPU (Metal) instead of the snap on the VM's CPU: speed, memory and pass rates with identical weights | Not started; `run_evals.py` would reach it from the VM through a tunnel to the Mac |
 | **Higher quantisation** | Q5 or Q6 through the snap's sideload (see rank 2 above); needs a VM of about 30 GB | Not started |
 | **Full precision** | The BF16 model (about 61 GB) on a larger machine or a hosted endpoint, kept apart from the local-only runs (ADR 0001) | Not started |

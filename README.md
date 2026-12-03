@@ -101,8 +101,13 @@ python3 -m pytest -q
 | Date | Engine | Runs | Standards pass@1 | HumanEval/0–19 pass@1 | Median latency |
 |---|---|---|---|---|---|
 | 2 Dec 2026 | `cpu`, Q4_K_M, temperature 0.2, one attempt | 5 | 0.50 (15 of 30) | 1.00 (100 of 100) | 9.5 s |
+| 2 Dec 2026 | Second pass a: Qwen's sampling (temperature 0.7, top_p 0.8, top_k 20) | 5 | 0.43 (13 of 30) | Not rerun | 15.9 s |
+| 2–3 Dec 2026 | Second pass b: as a, first try | 5 | 0.53 (16 of 30) | Not rerun | |
+| 2–3 Dec 2026 | Second pass b: as a, after one repair round | 5 | 0.80 (24 of 30) | Not rerun | |
+| 3 Dec 2026 | Second pass c: as a, rule and one worked example in the prompt | 5 | 0.97 (29 of 30) | Not rerun | 10.5 s |
+| 3 Dec 2026 | Second pass d: as c, plus one repair round | 5 | 0.93 (28 of 30), the same after repair | Not rerun | 9.0 s |
 
-Standards by task: Luhn, BIC format and ISO 4217 minor units 5 of 5 each; IBAN, RF creditor reference and COBOL interest 0 of 5 each, each from one wrong detail in otherwise sound code. Setup, the three failures, caveats and all 130 answers: [docs/results/2026-12-02-first-pass.md](docs/results/2026-12-02-first-pass.md).
+Standards by task: Luhn, BIC format and ISO 4217 minor units 5 of 5 each; IBAN, RF creditor reference and COBOL interest 0 of 5 each, each from one wrong detail in otherwise sound code. Setup, the three failures, caveats and all 130 answers: [docs/results/2026-12-02-first-pass.md](docs/results/2026-12-02-first-pass.md). Second pass: [docs/results/2026-12-03-second-pass.md](docs/results/2026-12-03-second-pass.md).
 
 ### Qwen's published scores for this model
 
@@ -125,7 +130,7 @@ Qwen's own agent runs, from the chart on [its model card](https://huggingface.co
 - In a 26 GB VM the snap's `cpu` engine (rev 63) is killed for lack of memory while it loads the model: the server starts with `--fit-ctx 4096` and no upper limit, so llama.cpp sizes the context (260,096 tokens, 4 slots) to about 25.1 of 26 GB, and the kernel stops it, 10 times in a row on 2 Dec 2026. Workaround: `sudo qwen3-coder set env.llama-arg-ctx-size=32768`, after which it loads in under 4 minutes. A draft report for Canonical is in [docs/upstream/qwen3-coder-cpu-oom.md](docs/upstream/qwen3-coder-cpu-oom.md).
 - The scripts refuse a `--base-url` that is not local, but `urllib` still follows HTTP redirects and uses proxy settings from the environment ([ADR 0001](docs/adr/0001-local-only-and-isolated-model-code.md)).
 - Review findings on `scripts/graders.py` are open, listed in [`docs/ecc-usage.md`](docs/ecc-usage.md#4-evidence-log).
-- One setup so far: the snap's Q4_K_M build on CPU, short prompts, one attempt per answer. The second pass and the comparisons in [IDEAS.md](IDEAS.md) are not run yet.
+- One machine and one build so far: the snap's Q4_K_M on CPU. The comparisons in [IDEAS.md](IDEAS.md) are not run yet.
 
 ## Built with ECC
 
